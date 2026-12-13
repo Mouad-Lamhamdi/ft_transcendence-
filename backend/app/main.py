@@ -11,6 +11,8 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    with engine.begin() as conn:
+        conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector")) 
     Base.metadata.create_all(bind=engine)
     yield
 
