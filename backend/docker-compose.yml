@@ -29,6 +29,8 @@ services:
       DATABASE_URL: postgresql://location_user:location_pass@postgres:5432/location_auto
     ports:
       - "8000:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       postgres:
         condition: service_healthy
