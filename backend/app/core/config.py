@@ -15,6 +15,12 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "postgresql://location_user:location_pass@localhost:5432/location_auto"
     SECRET_KEY: str = "change-this-to-a-long-random-secret"
 
+    # the LLM part
+    LLM_PROVIDER: str = "ollama"
+    OLLAMA_BASE_URL: str = "http://host.docker.internal:11434"
+    OLLAMA_MODEL: str = "qwen3:4b-instruct-2507-q4_K_M"
+    LLM_TIMEOUT_SECONDS: float = 120.0
+
     model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
 
 
