@@ -12,7 +12,7 @@ settings = get_settings()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     with engine.begin() as conn:
-        conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector")) 
+        conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
     Base.metadata.create_all(bind=engine)
     yield
 
@@ -29,4 +29,4 @@ def health_check(db: Session = Depends(get_db)) -> dict[str, str]:
         "app": settings.APP_NAME,
         "env": settings.APP_ENV,
     }
-    
+
