@@ -5,25 +5,70 @@
 # {
 #   "model": "qwen3:4b-instruct-2507-q4_K_M",
 #   "messages": [{"role": "user", "content": "salam"}],
-#   "stream": false
+#   "stream": true
 # }
 
+import json
+from collections.abc import AsyncIterator
+
 import httpx
+
 from app.core.config import get_settings
 
 settings = get_settings()
 
+class LLMError(Exception):
+    """Raised when the model can't be reached or answers with an error."""
 
-def ask(prompt: str) -> str:
-    payload = {
+CHAT_URL = f"{settings.OLLAMA_BASE_URL}/api/chat"
+
+def check_for_error(status_code: int, body: dict) -> None:
+    """Turn an Ollama error response into an LLMError."""
+    if status_code != 200:
+        message = body.get("error", f"status {status_code}")
+        raise LLMError(f"Ollama error: {message}")
+
+    if "error" in body:
+        raise LLMError(f"Ollama error: {body['error']}")
+
+def build_payload(prompt: str) -> dict:
+    """The JSON body Ollama expects."""
+    return {
         "model": settings.OLLAMA_MODEL,
         "messages": [{"role": "user", "content": prompt}],
-        "stream": False,
+        "stream": True,
     }
-    resp = httpx.post(
-        f"{settings.OLLAMA_BASE_URL}/api/chat",
-        json=payload,
-        timeout=settings.LLM_TIMEOUT_SECONDS,
-    )
-    data = resp.json()
-    return data["message"]["content"]
+
+
+async def stream_chat(prompt: str) -> AsyncIterator[str]:
+    """Send a prompt and yield the answer piece by piece."""
+    payload = build_payload(prompt)
+
+    try:
+        async with httpx.AsyncClient(timeout=settings.LLM_TIMEOUT_SECONDS) as client:
+            async with client.stream("POST", CHAT_URL, json=payload) as response:
+
+                if response.status_code != 200:
+                    await response.aread()
+                    check_for_error(response.status_code, response.json())
+
+                async for line in response.aiter_lines():
+                    if line == "":
+                        continue
+
+                    chunk = json.loads(line)
+                    check_for_error(200, chunk)
+
+                    text = chunk["message"]["content"]
+                    is_last = chunk["done"]
+
+                    if text:
+                        yield text
+
+                    if is_last:
+                        break
+
+    except httpx.ConnectError:
+        raise LLMError("Cannot reach Ollama. Is the Ollama app running?")
+    except httpx.TimeoutException:                   
+        raise LLMError("The model took too long to answer.")
