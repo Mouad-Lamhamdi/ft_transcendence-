@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.database import Base, engine, get_db
 import app.models  # noqa: F401 - ensures models register with Base.metadata
-
+from app.routers import ai 
 settings = get_settings()
 
 
@@ -18,6 +18,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title=settings.APP_NAME, lifespan=lifespan)
+app.include_router(ai.router)
 
 
 @app.get("/health")
