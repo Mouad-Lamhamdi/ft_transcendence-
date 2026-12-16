@@ -1,6 +1,6 @@
 COMPOSE = docker-compose -f docker-compose.yml
 
-.PHONY: up build down restart ps logs-api logs-db
+.PHONY: up build down restart re ps logs-api logs-db
 
 up:
 	$(COMPOSE) up --detach
@@ -14,6 +14,10 @@ down:
 restart:
 	$(COMPOSE) down
 	$(COMPOSE) up --detach
+
+re:
+	$(COMPOSE) rm -f api
+	$(COMPOSE) up --detach --build api
 
 ps:
 	$(COMPOSE) ps

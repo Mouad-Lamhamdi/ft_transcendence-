@@ -1,6 +1,5 @@
 from functools import lru_cache
 from pathlib import Path
-
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,7 +12,7 @@ class Settings(BaseSettings):
     APP_NAME: str = "Location Auto API"
     APP_ENV: str = "development"
     DATABASE_URL: str = "postgresql://location_user:location_pass@localhost:5432/location_auto"
-    SECRET_KEY: str = "change-this-to-a-long-random-secret"
+    SECRET_KEY: str = "Secret_Key@1234"
 
     model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
 
