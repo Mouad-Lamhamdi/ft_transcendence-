@@ -38,16 +38,3 @@ def health_check(db: Session = Depends(get_db)) -> dict[str, str]:
         "app": settings.APP_NAME,
         "env": settings.APP_ENV,
     }
-
-#delete a user by id
-# @app.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
-# def delete_user(user_id: int, db: Session = Depends(get_db)):
-#     existing_user = db.scalar(select(models.User).where(models.User.id == user_id))
-#     if not existing_user:
-#         raise HTTPException(
-#             status_code=status.HTTP_404_NOT_FOUND,
-#             detail="User not found"
-#         )
-#     db.delete(existing_user)
-#     db.commit()
-#     return None
