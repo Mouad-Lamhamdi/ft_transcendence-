@@ -1,12 +1,10 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import {
-  AlertTriangle,
   Bot,
   Menu,
   MessageSquare,
   Plus,
   Send,
-  Sparkles,
   Square,
   Trash2,
   X,
@@ -83,7 +81,6 @@ export function AiChatPage() {
   const [activeThreadId, setActiveThreadId] = useState<string>('thread-ev-search')
   const [input, setInput] = useState('')
   const [isStreaming, setIsStreaming] = useState(false)
-  const [simulate429, setSimulate429] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   const abortRef = useRef<AbortController | null>(null)
@@ -173,7 +170,7 @@ export function AiChatPage() {
     })
   }
 
-  const sendPrompt = async (promptText: string, forceNormalMode = false) => {
+  const sendPrompt = async (promptText: string) => {
     const trimmed = promptText.trim()
     if (!trimmed || !activeThread || isStreaming) return
 
@@ -218,12 +215,9 @@ export function AiChatPage() {
     const controller = new AbortController()
     abortRef.current = controller
 
-    const shouldTrigger429 = simulate429 && !forceNormalMode
-
     try {
       await streamChatReply(trimmed, {
         signal: controller.signal,
-        simulateRateLimit: shouldTrigger429,
         callbacks: {
           onToken: (token) => {
             setThreads((prev) =>
@@ -310,8 +304,7 @@ export function AiChatPage() {
   }
 
   const handleRetry = (prompt: string) => {
-    setSimulate429(false)
-    void sendPrompt(prompt, true)
+    void sendPrompt(prompt)
   }
 
   return (
@@ -411,30 +404,8 @@ export function AiChatPage() {
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-500/15 text-orange-500">
                 <Bot className="h-5 w-5" />
               </span>
-              <div>
-                <h1 className="text-sm font-bold text-slate-900 dark:text-white">
-                  {activeThread?.title ?? 'AI Showroom Chat'}
-                </h1>
-                <p className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-                  <Sparkles className="h-3 w-3 text-orange-500" />
-                  Streaming LLM + RAG Citations
-                </p>
-              </div>
             </div>
 
-            {/* 429 Rate Limit Demo Toggle */}
-            <button
-              type="button"
-              onClick={() => setSimulate429((prev) => !prev)}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                simulate429
-                  ? 'border-rose-500/40 bg-rose-500/15 text-rose-600 dark:text-rose-400'
-                  : 'border-slate-300 bg-slate-100 text-slate-600 hover:border-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-              }`}
-            >
-              <AlertTriangle className="h-3.5 w-3.5" />
-              <span>{simulate429 ? '429 Mode: ON' : 'Test 429 Error'}</span>
-            </button>
           </div>
 
           {/* Messages Stream */}

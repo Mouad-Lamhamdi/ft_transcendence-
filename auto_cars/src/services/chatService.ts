@@ -115,20 +115,10 @@ export async function streamChatReply(
   prompt: string,
   options: {
     signal: AbortSignal
-    simulateRateLimit?: boolean
     callbacks: StreamCallbacks
   },
 ): Promise<void> {
-  const { signal, simulateRateLimit = false, callbacks } = options
-
-  if (simulateRateLimit) {
-    await delay(320, signal)
-    callbacks.onError?.(
-      429,
-      'Rate limit exceeded (429): Too many AI requests in a short window. Please wait a moment and click Retry.',
-    )
-    return
-  }
+  const { signal, callbacks } = options
 
   if (USE_LIVE_API) {
     try {

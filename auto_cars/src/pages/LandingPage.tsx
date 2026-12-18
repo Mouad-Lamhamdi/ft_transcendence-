@@ -5,27 +5,12 @@ import {
   Bot,
   CarFront,
   ShieldCheck,
-  Sparkles,
-  Zap,
 } from 'lucide-react'
 import type { Car } from '../types'
 import { fetchCars } from '../services/carService'
 import { CarCard } from '../components/ui/CarCard'
 import { SkeletonGrid } from '../components/ui/Skeleton'
 import { HelperWidget } from '../components/chat/HelperWidget'
-
-const HIGHLIGHTS = [
-  {
-    icon: Bot,
-    title: 'RAG AI Assistant',
-    description: 'Streaming chat grounded directly in our vehicle specs with clickable citations.',
-  },
-  {
-    icon: Sparkles,
-    title: 'Smart Matching',
-    description: 'Personalized recommendations tailored to budget, range, and driving style.',
-  },
-] as const
 
 export function LandingPage() {
   const [featuredCars, setFeaturedCars] = useState<Car[]>([])
@@ -59,12 +44,7 @@ export function LandingPage() {
         <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-12 lg:px-8">
           {/* Left Copy */}
           <div className="lg:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3.5 py-1 text-xs font-semibold text-orange-600 dark:text-orange-400">
-              <Zap className="h-3.5 w-3.5" />
-              <span>Next-Gen Car Rental Showroom</span>
-            </div>
-
-            <h1 className="mt-6 text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl dark:text-white">
+            <h1 className="text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl dark:text-white">
               Drive smarter with{' '}
               <span className="bg-gradient-to-r from-orange-500 to-amber-400 bg-clip-text text-transparent">
                 Auto Cars
@@ -95,31 +75,6 @@ export function LandingPage() {
               </Link>
             </div>
 
-            {/* Key Metrics */}
-            <div className="mt-10 grid max-w-lg grid-cols-3 gap-6 border-t border-slate-200 pt-6 dark:border-slate-800">
-              <div>
-                <p className="text-2xl font-extrabold text-slate-900 dark:text-white">
-                  6+
-                </p>
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  Showroom Models
-                </p>
-              </div>
-              <div>
-                <p className="text-2xl font-extrabold text-slate-900 dark:text-white">
-                  4.8★
-                </p>
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  Avg Fleet Rating
-                </p>
-              </div>
-              <div>
-                <p className="text-2xl font-extrabold text-emerald-500">Live</p>
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  WebSocket Sync
-                </p>
-              </div>
-            </div>
           </div>
 
           {/* Right Highlight Card Stack */}
@@ -165,28 +120,6 @@ export function LandingPage() {
               </div>
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* Platform Highlights */}
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-          {HIGHLIGHTS.map(({ icon: Icon, title, description }) => (
-            <div
-              key={title}
-              className="rounded-2xl border border-slate-200 bg-white p-6 transition-colors hover:border-orange-500/40 dark:border-slate-800/90 dark:bg-[#111827]"
-            >
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-orange-500/12 text-orange-500">
-                <Icon className="h-5 w-5" />
-              </span>
-              <h3 className="mt-4 text-base font-bold text-slate-900 dark:text-white">
-                {title}
-              </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                {description}
-              </p>
-            </div>
-          ))}
         </div>
       </section>
 
