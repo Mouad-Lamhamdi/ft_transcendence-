@@ -8,10 +8,6 @@ def list_users(db : Session):
     users = db.scalars(select(models.User)).all()
     return users
 
-def fake_hash_password(password: str) -> str:
-    # In production, replace this with passlib/bcrypt or pwdlib
-    return f"hashed_{password}"
-
 def create_user(user : createUser, db: Session):
     existing_user = db.scalar(select(models.User).where(models.User.email == user.email))
     if existing_user:
