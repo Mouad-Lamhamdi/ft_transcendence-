@@ -4,7 +4,6 @@ import {
   ArrowRight,
   Bot,
   CarFront,
-  Radio,
   ShieldCheck,
   Sparkles,
   Zap,
@@ -16,11 +15,6 @@ import { SkeletonGrid } from '../components/ui/Skeleton'
 import { HelperWidget } from '../components/chat/HelperWidget'
 
 const HIGHLIGHTS = [
-  {
-    icon: Radio,
-    title: 'Live Fleet Status',
-    description: 'Real-time availability synced over WebSockets so you never double-book.',
-  },
   {
     icon: Bot,
     title: 'RAG AI Assistant',

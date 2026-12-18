@@ -72,27 +72,6 @@ export function Navbar() {
 
         {/* Right Controls */}
         <div className="flex items-center gap-2 sm:gap-2.5">
-          {/* Live WebSocket Status Badge */}
-          <div
-            title={
-              wsConnected
-                ? 'Live fleet status stream connected'
-                : 'Fleet stream reconnecting'
-            }
-            className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium sm:inline-flex ${
-              wsConnected
-                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                : 'border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400'
-            }`}
-          >
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                wsConnected ? 'animate-pulse bg-emerald-500' : 'bg-rose-500'
-              }`}
-            />
-            <span>{wsConnected ? 'Live' : 'Offline'}</span>
-          </div>
-
           {/* Theme Toggle */}
           <button
             type="button"

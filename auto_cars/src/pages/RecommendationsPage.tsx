@@ -35,11 +35,7 @@ export function RecommendationsPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-500/30 bg-orange-500/10 px-3 py-1 text-xs font-semibold text-orange-600 dark:text-orange-400">
-            <Sparkles className="h-3.5 w-3.5" />
-            AI-Curated Matches
-          </span>
-          <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
             Recommendations
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
