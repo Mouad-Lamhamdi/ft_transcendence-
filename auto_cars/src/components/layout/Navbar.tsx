@@ -43,7 +43,6 @@ export function Navbar() {
               Auto <span className="text-orange-500">Cars</span>
             </span>
             <span className="mt-0.5 text-[9px] font-semibold tracking-[0.16em] text-slate-500 uppercase dark:text-slate-400">
-              FT_TRANSCENDENCE
             </span>
           </span>
         </Link>

@@ -17,7 +17,7 @@ export function Footer() {
               Auto <span className="text-orange-500">Cars</span> Showroom
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              © {CURRENT_YEAR} ft_transcendence Team. Built with React, TypeScript & Tailwind CSS.
+              © {CURRENT_YEAR}
             </p>
           </div>
         </div>

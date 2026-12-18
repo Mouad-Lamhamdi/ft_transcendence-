@@ -78,9 +78,7 @@ export function LandingPage() {
             </h1>
 
             <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300">
-              Explore curated electric, hybrid, and performance vehicles with instant
-              booking estimates, personalized recommendations, and a live RAG-powered AI
-              concierge built for ft_transcendence.
+              Skip the guesswork. Browse curated cars, compare transparent daily pricing, and let our AI assistant match you with the right vehicle in seconds.
             </p>
 
             {/* Primary CTAs */}
