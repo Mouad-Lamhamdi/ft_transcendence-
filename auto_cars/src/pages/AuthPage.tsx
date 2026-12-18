@@ -81,7 +81,7 @@ export function AuthPage() {
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             {mode === 'login'
-              ? 'Sign in to manage bookings and unlock AI picks.'
+              ? 'Sign in to manage bookings.'
               : 'Join Auto Cars for instant showroom reservations.'}
           </p>
         </div>
@@ -130,7 +130,7 @@ export function AuthPage() {
                   autoComplete="name"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Hamza A."
+                  placeholder="Full name"
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:outline-none dark:border-slate-700 dark:bg-[#0b1120] dark:text-white dark:placeholder:text-slate-500"
                 />
               </div>
