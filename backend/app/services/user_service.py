@@ -3,6 +3,7 @@ from app import models
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.schemas.user import createUser, UserUpdate
+from app.core.security import hash_password
 
 def list_users(db : Session):
     users = db.scalars(select(models.User)).all()
@@ -20,7 +21,7 @@ def create_user(user : createUser, db: Session):
         email=user.email,
         username=user.username,
         full_name=user.full_name,
-        hashed_password=user.password,#to add later 
+        hashed_password=hash_password(user.password)
     )
     db.add(db_user)
     db.commit()
