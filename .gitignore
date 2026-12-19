@@ -17,3 +17,5 @@ venv/
 .vscode/
 .idea/
 .DS_Store
+
+backend/.My_notes.txt
