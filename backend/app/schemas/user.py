@@ -15,7 +15,6 @@ class UserResponse(userBase):
     id: int
     username: str
     role : str
-    created_at: datetime
 
     # Allows Pydantic to read data directly from SQLAlchemy ORM models
     model_config = ConfigDict(from_attributes=True)
@@ -24,3 +23,9 @@ class UserUpdate(BaseModel):
     username : Optional[str] = Field(None, min_length=1, max_length=50)
     email: Optional[EmailStr] = Field(None, max_length=120)
     full_name : Optional[str] = Field(None, max_length=120)
+
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str
+    

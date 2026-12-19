@@ -46,6 +46,7 @@ dependencies = [
     "pydantic-extra-types==2.11.1",
     "pydantic-settings==2.16.4",
     "pygments==2.21.0",
+    "pyjwt>=2.15.1",
     "python-dotenv==1.2.4",
     "python-multipart==0.0.34",
     "pyyaml==6.0.4",
