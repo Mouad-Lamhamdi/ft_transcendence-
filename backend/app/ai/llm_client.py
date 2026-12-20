@@ -75,4 +75,23 @@ async def stream_chat(prompt: str, usage: dict | None = None) -> AsyncIterator[s
         raise LLMError("Cannot reach Ollama. Is the Ollama app running?")
     except httpx.TimeoutException:
         raise LLMError("The model took too long to answer.")
-    
+
+
+EMBED_URL = f"{settings.OLLAMA_BASE_URL}/api/embed"
+
+
+async def embed(texts: list[str]) -> list[list[float]]:
+    """Turn each text into a vector of numbers"""
+    payload = {"model": settings.EMBEDDING_MODEL, "input": texts}
+
+    try:
+        async with httpx.AsyncClient(timeout=settings.LLM_TIMEOUT_SECONDS) as client:
+            response = await client.post(EMBED_URL, json=payload)
+    except httpx.ConnectError:
+        raise LLMError("Cannot reach Ollama. Is the Ollama app running?")
+    except httpx.TimeoutException:
+        raise LLMError("The embedding model took too long to answer.")
+
+    body = response.json()
+    check_for_error(response.status_code, body)
+    return body["embeddings"]

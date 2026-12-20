@@ -3,5 +3,6 @@ from app.models.booking import Booking
 from app.models.user import User
 from app.models.vehicle import Vehicle
 from app.models.ai_usage import AIUsage
+from app.models.ai_document import AIDocument
 
-__all__ = ["User", "Agency", "Vehicle", "Booking"]
+__all__ = ["User", "Agency", "Vehicle", "Booking", "AIUsage", "AIDocument"]

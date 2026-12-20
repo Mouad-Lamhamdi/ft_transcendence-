@@ -9,6 +9,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[2]
 ENV_FILE = BACKEND_DIR / ".env"
 
 
+
 class Settings(BaseSettings):
     APP_NAME: str = "Location Auto API"
     APP_ENV: str = "development"
@@ -25,6 +26,9 @@ class Settings(BaseSettings):
     #rate limit
     AI_REQUESTS_PER_MINUTE: int = 10
     AI_DAILY_TOKEN_BUDGET: int = 60_000
+    #embd
+    EMBEDDING_DIM: int = 384
+    EMBEDDING_MODEL: str = "all-minilm"
 
 @lru_cache
 def get_settings() -> Settings:
