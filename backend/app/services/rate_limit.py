@@ -42,7 +42,6 @@ def check_requests_per_minute(db: Session, user_id: int) -> None:
 def check_daily_budget(db: Session, user_id: int) -> None:
     """Refuse the request if the user already used today's token budget."""
     now = datetime.now(timezone.utc)
-    print("time", now)
     day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
 
     used = db.scalar(
