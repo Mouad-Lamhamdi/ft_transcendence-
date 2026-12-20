@@ -31,18 +31,23 @@ def check_for_error(status_code: int, body: dict) -> None:
     if "error" in body:
         raise LLMError(f"Ollama error: {body['error']}")
 
-def build_payload(prompt: str) -> dict:
+def build_payload(prompt: str, system: str | None = None) -> dict:
     """The JSON body Ollama expects."""
+    messages = []
+    if system:
+        messages.append({"role": "system", "content": system})
+    messages.append({"role": "user", "content": prompt})
+
     return {
         "model": settings.OLLAMA_MODEL,
-        "messages": [{"role": "user", "content": prompt}],
+        "messages": messages,
         "stream": True,
     }
 
 
-async def stream_chat(prompt: str, usage: dict | None = None) -> AsyncIterator[str]:
+async def stream_chat(prompt: str, usage: dict | None = None, system: str | None = None) -> AsyncIterator[str]:
     """Send a prompt and yield the answer piece by piece."""
-    payload = build_payload(prompt)
+    payload = build_payload(prompt, system)
 
     try:
         async with httpx.AsyncClient(timeout=settings.LLM_TIMEOUT_SECONDS) as client:
