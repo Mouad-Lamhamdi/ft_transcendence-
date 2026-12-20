@@ -24,6 +24,7 @@ class Settings(BaseSettings):
 
     #rate limit
     AI_REQUESTS_PER_MINUTE: int = 10
+    AI_DAILY_TOKEN_BUDGET: int = 60_000
 
 @lru_cache
 def get_settings() -> Settings:

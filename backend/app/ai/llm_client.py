@@ -40,7 +40,7 @@ def build_payload(prompt: str) -> dict:
     }
 
 
-async def stream_chat(prompt: str) -> AsyncIterator[str]:
+async def stream_chat(prompt: str, usage: dict | None = None) -> AsyncIterator[str]:
     """Send a prompt and yield the answer piece by piece."""
     payload = build_payload(prompt)
 
@@ -66,9 +66,13 @@ async def stream_chat(prompt: str) -> AsyncIterator[str]:
                         yield text
 
                     if is_last:
+                        if usage is not None:
+                            usage["input_tokens"] = chunk.get("prompt_eval_count", 0)
+                            usage["output_tokens"] = chunk.get("eval_count", 0)
                         break
 
     except httpx.ConnectError:
         raise LLMError("Cannot reach Ollama. Is the Ollama app running?")
-    except httpx.TimeoutException:                   
+    except httpx.TimeoutException:
         raise LLMError("The model took too long to answer.")
+    
