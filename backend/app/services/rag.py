@@ -3,6 +3,11 @@ from sqlalchemy.orm import Session
 
 from app.ai.llm_client import embed
 from app.models import AIDocument
+import re
+
+from sqlalchemy import and_, or_, select
+
+from app.models import AIDocument, Vehicle
 
 TOP_K = 5             #how many chunks we give the model
 MIN_SIMILARITY = 0.3  #if its below this the chunk is considered unrelated (makhdamch)
@@ -13,15 +18,42 @@ SYSTEM_PROMPT = (
     "If the answer is not in the context, say you don't know. "
     "Use the car names and prices exactly as written."
     "Recommend the best matches in 2 to 4 sentences and say why each one fits the request."
+    "Always give the price per day and the pickup location of each car you mention. "
 )
 
+FUELS = {"electric": "Electric", "hybrid": "Hybrid", "diesel": "Diesel", "petrol": "Petrol", "gasoline": "Petrol"}
+TRANSMISSIONS = {"automatic": "Automatic", "manual": "Manual"}
+CITIES = ["Casablanca", "Rabat", "Marrakech", "Tangier", "Agadir", "Fes"]
+
+
+def extract_filters(question: str) -> dict:
+    """Find exact constraints in the question: fuel, gearbox, city."""
+    words = set(re.findall(r"[a-z0-9]+", question.lower()))
+    filters = {}
+    for word, value in FUELS.items():
+        if word in words:
+            filters["fuel"] = value
+    for word, value in TRANSMISSIONS.items():
+        if word in words:
+            filters["transmission"] = value
+    for city in CITIES:
+        if city.lower() in words:
+            filters["city"] = city
+    return filters
 
 async def retrieve(db: Session, question: str, k: int = TOP_K) -> list[tuple[AIDocument, float]]:
     """Find the documents closest in meaning to the question."""
     question_vector = (await embed([question]))[0]
     distance = AIDocument.embedding.cosine_distance(question_vector)
 
-    rows = db.execute(select(AIDocument, distance).order_by(distance).limit(k)).all()
+    filters = extract_filters(question)
+    stmt = select(AIDocument, distance)
+    if filters:
+        conditions = [getattr(Vehicle, column) == value for column, value in filters.items()]
+        stmt = stmt.outerjoin(Vehicle, Vehicle.slug == AIDocument.source_id).where(
+            or_(AIDocument.source != "vehicle", and_(*conditions))
+        )
+    rows = db.execute(stmt.order_by(distance).limit(k)).all()
 
     results = []
     for doc, dist in rows:
