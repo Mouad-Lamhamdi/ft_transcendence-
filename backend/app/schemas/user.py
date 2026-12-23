@@ -29,6 +29,8 @@ class createUser(userBase):
 class UserResponse(userBase):
     id: int
     role: str
+    # Seeded agency owners use reserved .test addresses. Validate new input only.
+    email: str
 
     # Allows Pydantic to read data directly from SQLAlchemy ORM models
     model_config = ConfigDict(from_attributes=True)
