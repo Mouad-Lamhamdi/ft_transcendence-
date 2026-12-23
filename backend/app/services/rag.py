@@ -1,12 +1,9 @@
-from sqlalchemy import select
-from sqlalchemy.orm import Session
-
-from app.ai.llm_client import embed
-from app.models import AIDocument
 import re
 
 from sqlalchemy import and_, or_, select
+from sqlalchemy.orm import Session
 
+from app.ai.llm_client import embed
 from app.models import AIDocument, Vehicle
 
 TOP_K = 5             #how many chunks we give the model
@@ -16,11 +13,17 @@ SYSTEM_PROMPT = (
     "You are the assistant of Auto Cars, a car rental agency in Morocco. "
     "Answer the question using ONLY the context below. "
     "If the answer is not in the context, say you don't know. "
-    "Use the car names and prices exactly as written."
-    "Recommend the best matches in 2 to 4 sentences and say why each one fits the request."
-    "Always give the price per day and the pickup location of each car you mention. "
+    "If the question is about choosing a car, recommend the best matches in 2 to 4 sentences, "
+    "say why each one fits, and give its price per day and pickup location. "
+    "If the question is about rules or services, answer it directly and do not recommend cars. "
+    "Use names and prices exactly as written."
+    "If the question is about rules or services, answer in 1 or 2 sentences and do not recommend cars. "
+    "Never mention the context, and never explain how you found the answer. "
 )
-
+NO_ANSWER = (
+    "I don't have that information. "
+    "I can help you with our cars, prices, bookings and rental rules."
+)
 FUELS = {"electric": "Electric", "hybrid": "Hybrid", "diesel": "Diesel", "petrol": "Petrol", "gasoline": "Petrol"}
 TRANSMISSIONS = {"automatic": "Automatic", "manual": "Manual"}
 CITIES = ["Casablanca", "Rabat", "Marrakech", "Tangier", "Agadir", "Fes"]
@@ -79,6 +82,7 @@ def to_sources(results: list[tuple[AIDocument, float]]) -> list[dict]:
     return [
         {
             "carId": doc.source_id,
+            "source": doc.source,
             "title": doc.title,
             "snippet": doc.content[:140],
             "score": round(similarity, 3),

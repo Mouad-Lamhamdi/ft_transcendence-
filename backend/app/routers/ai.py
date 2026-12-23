@@ -66,6 +66,10 @@ async def ask(
         usage = {}
         pieces = 0
         yield sse("sources", sources)
+        if not results:
+            yield sse("token", rag.NO_ANSWER)
+            yield sse("done", "")
+            return
         try:
             async for text in stream_chat(prompt, usage, system=rag.SYSTEM_PROMPT):
                 pieces += 1
