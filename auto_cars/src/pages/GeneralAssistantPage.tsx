@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import {
   ArrowLeft,
+  CircleAlert,
   Bot,
   MessageSquarePlus,
   Mic,
@@ -75,6 +76,7 @@ export function GeneralAssistantPage() {
   const [input, setInput] = useState('')
   const [isStreaming, setIsStreaming] = useState(false)
   const [isListening, setIsListening] = useState(false)
+  const [isRequestingMic, setIsRequestingMic] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [voiceError, setVoiceError] = useState<string | null>(null)
   const abortRef = useRef<AbortController | null>(null)
@@ -105,6 +107,7 @@ export function GeneralAssistantPage() {
       stopListening()
       return
     }
+    if (isRequestingMic) return
 
     const Recognition =
       window.SpeechRecognition ?? window.webkitSpeechRecognition
@@ -113,27 +116,49 @@ export function GeneralAssistantPage() {
       return
     }
 
-    try {
-      const permission = await navigator.permissions.query({ name: 'microphone' })
-      if (permission.state === 'denied') {
-        setVoiceError(
-          'Microphone access is blocked for this site. Allow it in your browser’s site settings, then reload the page.',
-        )
-        return
-      }
-    } catch (permissionError) {
-      if (
-        !(permissionError instanceof DOMException) ||
-        permissionError.name !== 'NotSupportedError'
-      ) {
-        setVoiceError(
-          'Could not check microphone access. Check your browser’s site settings and try again.',
-        )
-        return
-      }
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setVoiceError(
+        'Microphone access is unavailable. Open this page over HTTPS (or localhost) and check your browser settings.',
+      )
+      return
     }
 
     setVoiceError(null)
+    setIsRequestingMic(true)
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      stream.getTracks().forEach((track) => track.stop())
+    } catch (permissionError) {
+      const errorName =
+        permissionError instanceof Error ? permissionError.name : ''
+      if (errorName === 'NotAllowedError' || errorName === 'SecurityError') {
+        setVoiceError(
+          'Microphone access was denied. Allow microphone access for this site in your browser’s address bar or site settings, then try again.',
+        )
+      } else if (
+        errorName === 'NotFoundError' ||
+        errorName === 'DevicesNotFoundError'
+      ) {
+        setVoiceError(
+          'No microphone was found. Connect or enable a microphone, then try again.',
+        )
+      } else if (
+        errorName === 'NotReadableError' ||
+        errorName === 'TrackStartError'
+      ) {
+        setVoiceError(
+          'Your microphone is unavailable or being used by another app. Check the device and try again.',
+        )
+      } else {
+        setVoiceError(
+          'Could not access your microphone. Check your browser permissions and make sure the device is connected.',
+        )
+      }
+      return
+    } finally {
+      setIsRequestingMic(false)
+    }
+
     speechBaseRef.current = input.trim()
 
     const recognition = new Recognition()
@@ -179,8 +204,12 @@ export function GeneralAssistantPage() {
       recognition.start()
       recognitionRef.current = recognition
       setIsListening(true)
-    } catch {
-      setVoiceError('Could not start voice input. Check your microphone permissions.')
+    } catch (startError) {
+      setVoiceError(
+        startError instanceof Error
+          ? `Could not start voice input: ${startError.message}`
+          : 'Could not start voice input. Check your microphone permissions and try again.',
+      )
     }
   }
 
@@ -376,10 +405,22 @@ export function GeneralAssistantPage() {
             <button
               type="button"
               onClick={() => void toggleListening()}
-              disabled={isStreaming}
-              aria-label={isListening ? 'Stop voice input' : 'Start voice input'}
+              disabled={isStreaming || isRequestingMic}
+              aria-label={
+                isRequestingMic
+                  ? 'Requesting microphone access'
+                  : isListening
+                    ? 'Stop voice input'
+                    : 'Start voice input'
+              }
               aria-pressed={isListening}
-              title={isListening ? 'Stop voice input' : 'Start voice input'}
+              title={
+                isRequestingMic
+                  ? 'Requesting microphone access'
+                  : isListening
+                    ? 'Stop voice input'
+                    : 'Start voice input'
+              }
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                 isListening
                   ? 'animate-pulse bg-rose-500 text-white hover:bg-rose-600'
@@ -408,16 +449,36 @@ export function GeneralAssistantPage() {
               </button>
             )}
           </div>
-          {(isListening || voiceError) && (
+          {isRequestingMic && (
             <p
               role="status"
               aria-live="polite"
-              className={`mt-2 text-center text-xs ${
-                voiceError ? 'text-rose-500' : 'text-orange-600 dark:text-orange-400'
-              }`}
+              className="mt-3 text-center text-xs text-slate-500 dark:text-slate-400"
             >
-              {voiceError || 'Listening… Speak now; your words will appear above.'}
+              Waiting for microphone permission…
             </p>
+          )}
+          {isListening && !voiceError && (
+            <p
+              role="status"
+              aria-live="polite"
+              className="mt-3 text-center text-xs text-orange-600 dark:text-orange-400"
+            >
+              Listening… Speak now; your words will appear above.
+            </p>
+          )}
+          {voiceError && (
+            <div
+              role="alert"
+              aria-live="assertive"
+              className="mt-3 flex items-start gap-3 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-left text-sm text-rose-800 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-200"
+            >
+              <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+              <div>
+                <p className="font-semibold">Voice input couldn’t start</p>
+                <p className="mt-1 leading-relaxed">{voiceError}</p>
+              </div>
+            </div>
           )}
           <p className="mt-2 text-center text-[11px] text-slate-400">
             Enter to send · Shift+Enter for a new line
