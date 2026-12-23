@@ -23,7 +23,6 @@ export function LandingPage() {
         setFeaturedCars(cars.filter((c) => c.featured).slice(0, 3))
       })
       .catch(() => {
-        // Ignore aborted fetch
       })
       .finally(() => {
         if (!controller.signal.aborted) setIsLoading(false)

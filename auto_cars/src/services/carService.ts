@@ -231,7 +231,6 @@ export async function fetchCars(signal?: AbortSignal): Promise<Car[]> {
         return data
       }
     } catch {
-      // Fallback to showcase dataset when backend is offline
     }
   }
   await delay(280, signal)
@@ -247,7 +246,6 @@ export async function fetchCarById(
       const { data } = await api.get<Car>(`/cars/${id}`, { signal })
       if (data) return data
     } catch {
-      // Fallback to showcase dataset
     }
   }
   await delay(180, signal)

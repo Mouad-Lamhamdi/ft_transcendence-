@@ -62,7 +62,6 @@ export async function loginRequest(payload: LoginPayload): Promise<AuthResponse>
         return data
       }
     } catch {
-      // Fall back to local demo session if backend is unavailable
     }
   }
 
@@ -83,7 +82,6 @@ export async function registerRequest(
         return data
       }
     } catch {
-      // Fall back to local demo session if backend is unavailable
     }
   }
 

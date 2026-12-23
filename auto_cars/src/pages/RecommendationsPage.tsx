@@ -20,7 +20,6 @@ export function RecommendationsPage() {
         }
       })
       .catch(() => {
-        // Ignore abort
       })
     return () => controller.abort()
   }, [seed])

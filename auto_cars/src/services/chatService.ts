@@ -157,7 +157,6 @@ export async function streamChatReply(
       if (error instanceof DOMException && error.name === 'AbortError') {
         return
       }
-      // Gracefully fall through to demo RAG streaming when backend is offline
     }
   }
 

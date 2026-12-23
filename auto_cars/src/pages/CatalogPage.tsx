@@ -39,7 +39,6 @@ export function CatalogPage() {
         setCars(data)
       })
       .catch(() => {
-        // Ignore abort errors
       })
       .finally(() => {
         if (!controller.signal.aborted) {

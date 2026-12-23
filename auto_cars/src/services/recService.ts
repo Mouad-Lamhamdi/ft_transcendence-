@@ -73,7 +73,6 @@ export async function fetchRecommendations(
         return data
       }
     } catch {
-      // Fallback to local recommendation engine
     }
   }
 

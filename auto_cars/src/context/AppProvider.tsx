@@ -17,7 +17,6 @@ function getInitialTheme(): ThemeMode {
     const stored = localStorage.getItem(THEME_STORAGE_KEY)
     if (stored === 'light' || stored === 'dark') return stored
   } catch {
-    // ignore storage errors
   }
   return 'dark'
 }
@@ -41,11 +40,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     try {
       localStorage.setItem(THEME_STORAGE_KEY, theme)
     } catch {
-      // ignore storage errors
     }
   }, [theme])
 
-  // Optional live WebSocket connection when VITE_WS_URL is explicitly provided
   useEffect(() => {
     const wsUrl = import.meta.env.VITE_WS_URL?.trim()
     if (!wsUrl) {
