@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import {
+  Bot,
   CarFront,
   LayoutDashboard,
   LogIn,
@@ -17,10 +18,11 @@ const NAV_ITEMS = [
   { label: 'Catalog', to: '/cars', icon: CarFront },
   { label: 'Recommendations', to: '/recommendations', icon: Sparkles },
   { label: 'AI Chat', to: '/ai-chat', icon: MessageSquare },
+  { label: 'Assistant', to: '/assistant', icon: Bot },
 ] as const
 
 export function Navbar() {
-  const { theme, toggleTheme, wsConnected, user, isAuthenticated } = useApp()
+  const { theme, toggleTheme, user, isAuthenticated } = useApp()
   const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
 
@@ -139,22 +141,7 @@ export function Navbar() {
               )
             })}
 
-            <div className="mt-2 flex items-center justify-between border-t border-slate-200 pt-3 dark:border-slate-800">
-              <div
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
-                  wsConnected
-                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                    : 'border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400'
-                }`}
-              >
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    wsConnected ? 'animate-pulse bg-emerald-500' : 'bg-rose-500'
-                  }`}
-                />
-                <span>{wsConnected ? 'Live Stream' : 'Offline'}</span>
-              </div>
-
+            <div className="mt-2 flex justify-end border-t border-slate-200 pt-3 dark:border-slate-800">
               {isAuthenticated && user ? (
                 <Link
                   to="/dashboard"

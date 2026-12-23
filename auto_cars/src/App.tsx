@@ -20,6 +20,7 @@ import { AuthPage } from './pages/AuthPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { PrivacyPage } from './pages/PrivacyPage'
 import { TermsPage } from './pages/TermsPage'
+import { GeneralAssistantPage } from './pages/GeneralAssistantPage'
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -50,6 +51,7 @@ function App() {
       <BrowserRouter>
         <ScrollToTop />
         <Routes>
+          <Route path="/assistant" element={<GeneralAssistantPage />} />
           <Route element={<ShowroomLayout />}>
             <Route path="/" element={<LandingPage />} />
             <Route path="/cars" element={<CatalogPage />} />
