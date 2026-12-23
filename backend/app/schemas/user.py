@@ -1,6 +1,6 @@
-from typing import Literal, Optional
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, EmailStr, Field, field_validator
 from pydantic.alias_generators import to_camel
 
 
@@ -28,16 +28,29 @@ class createUser(userBase):
 # Properties to return to client (never return the password!)
 class UserResponse(userBase):
     id: int
-    username: str
-    role : str
+    role: str
 
     # Allows Pydantic to read data directly from SQLAlchemy ORM models
     model_config = ConfigDict(from_attributes=True)
-    
+
+
+class privateUserRespone(UserResponse):
+    email: EmailStr
+
+
 class UserUpdate(BaseModel):
-    username : Optional[str] = Field(None, min_length=1, max_length=50)
-    email: Optional[EmailStr] = Field(None, max_length=120)
-    full_name : Optional[str] = Field(None, max_length=120)
+    username: str | None = Field(None, min_length=1, max_length=50)
+    email: EmailStr | None = Field(None, max_length=120)
+    full_name: str | None = Field(
+        None, max_length=120, validation_alias=AliasChoices("full_name", "fullName")
+    )
+
+    @field_validator("username", "email")
+    @classmethod
+    def reject_null(cls, value: str | None) -> str:
+        if value is None:
+            raise ValueError("This field cannot be null")
+        return value
 
 
 class Token(BaseModel):

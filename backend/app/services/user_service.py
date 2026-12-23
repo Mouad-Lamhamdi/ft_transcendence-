@@ -1,15 +1,31 @@
 from fastapi import HTTPException, status
-from app import models
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-from app.schemas.user import createUser, UserUpdate
+
+from app import models
 from app.core.security import hash_password
+from app.schemas.user import UserUpdate, createUser
 
-def list_users(db : Session):
-    users = db.scalars(select(models.User)).all()
-    return users
 
-def create_user(user : createUser, db: Session):
+def list_users(db: Session):
+    return db.scalars(select(models.User)).all()
+
+
+def _save_user(user: models.User, db: Session) -> models.User:
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        # A concurrent request can claim the email or username before commit.
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="Email or username already taken"
+        ) from exc
+    db.refresh(user)
+    return user
+
+
+def create_user(user: createUser, db: Session) -> models.User:
     existing_user = db.scalar(select(models.User).where(models.User.email == user.email))
     if existing_user:
         raise HTTPException(
@@ -21,29 +37,36 @@ def create_user(user : createUser, db: Session):
         email=user.email,
         username=user.username,
         full_name=user.full_name,
-        hashed_password=hash_password(user.password)
+        hashed_password=hash_password(user.password),
     )
     db.add(db_user)
-    db.commit()
-    db.refresh(db_user)
-    return db_user
+    return _save_user(db_user, db)
 
-def delete_user(user_id: int, db: Session):
-    existing_user = db.scalar(select(models.User).where(models.User.id == user_id))
-    if not existing_user:
+
+def _editable_user(user_id: int, db: Session, current_user: models.User) -> models.User:
+    if current_user.id != user_id and current_user.role != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
+    user = db.get(models.User, user_id)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    return user
+
+
+def delete_user(user_id: int, db: Session, current_user: models.User) -> None:
+    db.delete(_editable_user(user_id, db, current_user))
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found"
-        )
-    db.delete(existing_user)
-    db.commit()
-    return None
+            status_code=status.HTTP_409_CONFLICT, detail="User still has related records"
+        ) from exc
 
-def update_user(user_id : int, user_in : UserUpdate, db : Session):
-    db_user = db.scalar(select(models.User).where(models.User.id == user_id))
-    if not db_user:
-        raise HTTPException(status_code=404, detail="User not found!")
-    
+
+def update_user(
+    user_id: int, user_in: UserUpdate, db: Session, current_user: models.User
+) -> models.User:
+    db_user = _editable_user(user_id, db, current_user)
     update_data = user_in.model_dump(exclude_unset=True)
 
     # Check unique fields only if the user is actually changing them
@@ -70,6 +93,4 @@ def update_user(user_id : int, user_in : UserUpdate, db : Session):
     for field, value in update_data.items():
         setattr(db_user, field, value)
 
-    db.commit()
-    db.refresh(db_user)
-    return db_user
+    return _save_user(db_user, db)
