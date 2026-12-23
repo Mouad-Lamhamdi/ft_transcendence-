@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     SECRET_KEY: SecretStr = Field(min_length=1)
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=30, gt=0)
+    FRONTEND_ORIGIN: str = Field(
+        default="http://localhost:5173", pattern=r"^https?://[^/*?#\s]+/?$"
+    )
 
     # Compose supplies environment variables even when .env isn't in the image.
     model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")

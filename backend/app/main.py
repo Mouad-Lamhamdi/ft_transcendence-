@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI
+from fastapi import APIRouter, Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -20,9 +21,18 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title=settings.APP_NAME, lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[settings.FRONTEND_ORIGIN.rstrip("/")],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
+)
 
-app.include_router(auth_router.router, prefix="/api/v1")
-app.include_router(user_router.router)
+api = APIRouter(prefix="/api/v1")
+api.include_router(auth_router.router)
+api.include_router(user_router.router)
+app.include_router(api)
 
 
 #This sends a very simple SQL query to PostgreSQL, 
