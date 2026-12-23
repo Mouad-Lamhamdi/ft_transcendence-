@@ -1,10 +1,59 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { ArrowLeft, Bot, MessageSquarePlus, Send, Square, User } from 'lucide-react'
+import {
+  ArrowLeft,
+  Bot,
+  MessageSquarePlus,
+  Mic,
+  MicOff,
+  Send,
+  Square,
+  User,
+} from 'lucide-react'
 import {
   streamAssistantReply,
   type AssistantTurn,
 } from '../services/assistantService'
+
+interface VoiceRecognitionAlternative {
+  transcript: string
+}
+
+interface VoiceRecognitionResult {
+  length: number
+  [index: number]: VoiceRecognitionAlternative
+}
+
+interface VoiceRecognitionEvent extends Event {
+  results: ArrayLike<VoiceRecognitionResult>
+}
+
+interface VoiceRecognitionErrorEvent extends Event {
+  error: string
+}
+
+interface VoiceRecognition {
+  lang: string
+  continuous: boolean
+  interimResults: boolean
+  onresult: ((event: VoiceRecognitionEvent) => void) | null
+  onerror: ((event: VoiceRecognitionErrorEvent) => void) | null
+  onend: (() => void) | null
+  start: () => void
+  stop: () => void
+  abort: () => void
+}
+
+interface VoiceRecognitionConstructor {
+  new (): VoiceRecognition
+}
+
+declare global {
+  interface Window {
+    SpeechRecognition?: VoiceRecognitionConstructor
+    webkitSpeechRecognition?: VoiceRecognitionConstructor
+  }
+}
 
 interface Message extends AssistantTurn {
   id: string
@@ -25,8 +74,12 @@ export function GeneralAssistantPage() {
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
   const [isStreaming, setIsStreaming] = useState(false)
+  const [isListening, setIsListening] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [voiceError, setVoiceError] = useState<string | null>(null)
   const abortRef = useRef<AbortController | null>(null)
+  const recognitionRef = useRef<VoiceRecognition | null>(null)
+  const speechBaseRef = useRef('')
   const endRef = useRef<HTMLDivElement | null>(null)
   const inputRef = useRef<HTMLTextAreaElement | null>(null)
 
@@ -35,8 +88,101 @@ export function GeneralAssistantPage() {
   }, [messages, isStreaming])
 
   useEffect(() => {
-    return () => abortRef.current?.abort()
+    return () => {
+      abortRef.current?.abort()
+      recognitionRef.current?.abort()
+    }
   }, [])
+
+  const stopListening = () => {
+    recognitionRef.current?.stop()
+    recognitionRef.current = null
+    setIsListening(false)
+  }
+
+  const toggleListening = async () => {
+    if (isListening) {
+      stopListening()
+      return
+    }
+
+    const Recognition =
+      window.SpeechRecognition ?? window.webkitSpeechRecognition
+    if (!Recognition) {
+      setVoiceError('Voice input is not supported in this browser. Try Chrome or Edge.')
+      return
+    }
+
+    try {
+      const permission = await navigator.permissions.query({ name: 'microphone' })
+      if (permission.state === 'denied') {
+        setVoiceError(
+          'Microphone access is blocked for this site. Allow it in your browser’s site settings, then reload the page.',
+        )
+        return
+      }
+    } catch (permissionError) {
+      if (
+        !(permissionError instanceof DOMException) ||
+        permissionError.name !== 'NotSupportedError'
+      ) {
+        setVoiceError(
+          'Could not check microphone access. Check your browser’s site settings and try again.',
+        )
+        return
+      }
+    }
+
+    setVoiceError(null)
+    speechBaseRef.current = input.trim()
+
+    const recognition = new Recognition()
+    recognition.lang = navigator.language || 'en-US'
+    recognition.continuous = true
+    recognition.interimResults = true
+    recognition.onresult = (event) => {
+      const transcript = Array.from(
+        { length: event.results.length },
+        (_, index) => event.results[index][0]?.transcript ?? '',
+      ).join('')
+      const base = speechBaseRef.current
+      setInput(base && transcript ? `${base} ${transcript}` : base || transcript)
+    }
+    recognition.onerror = (event) => {
+      if (event.error === 'aborted') return
+      const messages: Record<string, string> = {
+        'not-allowed':
+          'Microphone access was blocked. Allow it in your browser’s site settings, then reload the page.',
+        'service-not-allowed':
+          'The browser blocked its speech recognition service. Check your browser settings.',
+        'no-speech': 'No speech was detected. Try speaking again.',
+        'audio-capture':
+          'No microphone was detected. Connect or enable a microphone, then try again.',
+        network:
+          'The browser’s speech recognition service could not be reached. Check your internet connection or try another browser.',
+        'language-not-supported':
+          'Speech recognition does not support your browser’s current language.',
+      }
+      const message =
+        messages[event.error] ??
+        `Voice input failed (${event.error}). Check your microphone and browser settings, then try again.`
+      setVoiceError(message)
+      setIsListening(false)
+      recognitionRef.current = null
+    }
+    recognition.onend = () => {
+      setIsListening(false)
+      recognitionRef.current = null
+    }
+
+    try {
+      recognition.start()
+      recognitionRef.current = recognition
+      setIsListening(true)
+    } catch {
+      setVoiceError('Could not start voice input. Check your microphone permissions.')
+    }
+  }
 
   const stopGenerating = () => {
     abortRef.current?.abort()
@@ -46,15 +192,17 @@ export function GeneralAssistantPage() {
 
   const startNewChat = () => {
     stopGenerating()
+    stopListening()
     setMessages([])
     setError(null)
+    setVoiceError(null)
     setInput('')
     inputRef.current?.focus()
   }
 
   const sendPrompt = async (prompt: string) => {
     const content = prompt.trim()
-    if (!content || isStreaming) return
+    if (!content || isStreaming || isListening) return
 
     const userMessage = createMessage('user', content)
     const assistantMessage = createMessage('assistant', '')
@@ -68,6 +216,7 @@ export function GeneralAssistantPage() {
     setMessages((previous) => [...previous, userMessage, assistantMessage])
     setInput('')
     setError(null)
+    setVoiceError(null)
     setIsStreaming(true)
 
     const controller = new AbortController()
@@ -221,8 +370,24 @@ export function GeneralAssistantPage() {
               rows={1}
               aria-label="Message the assistant"
               placeholder="Message the assistant"
+              readOnly={isListening}
               className="max-h-40 min-h-11 flex-1 resize-y bg-transparent px-3 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-white dark:placeholder:text-slate-500"
             />
+            <button
+              type="button"
+              onClick={() => void toggleListening()}
+              disabled={isStreaming}
+              aria-label={isListening ? 'Stop voice input' : 'Start voice input'}
+              aria-pressed={isListening}
+              title={isListening ? 'Stop voice input' : 'Start voice input'}
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                isListening
+                  ? 'animate-pulse bg-rose-500 text-white hover:bg-rose-600'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+              }`}
+            >
+              {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+            </button>
             {isStreaming ? (
               <button
                 type="button"
@@ -235,7 +400,7 @@ export function GeneralAssistantPage() {
             ) : (
               <button
                 type="submit"
-                disabled={!input.trim()}
+                disabled={!input.trim() || isListening}
                 aria-label="Send message"
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-500 text-white transition-colors hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-40"
               >
@@ -243,6 +408,17 @@ export function GeneralAssistantPage() {
               </button>
             )}
           </div>
+          {(isListening || voiceError) && (
+            <p
+              role="status"
+              aria-live="polite"
+              className={`mt-2 text-center text-xs ${
+                voiceError ? 'text-rose-500' : 'text-orange-600 dark:text-orange-400'
+              }`}
+            >
+              {voiceError || 'Listening… Speak now; your words will appear above.'}
+            </p>
+          )}
           <p className="mt-2 text-center text-[11px] text-slate-400">
             Enter to send · Shift+Enter for a new line
           </p>
