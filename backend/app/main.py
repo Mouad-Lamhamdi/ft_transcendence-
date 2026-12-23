@@ -1,15 +1,13 @@
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI , status , HTTPException
-from sqlalchemy import text , select
+from fastapi import Depends, FastAPI
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app import models
 from app.core.config import get_settings
 from app.core.database import Base, engine, get_db
-from app.schemas.user import createUser, UserResponse
-
-from app.routers import user_router
+from app.routers import auth_router, user_router
 
 settings = get_settings()
 
@@ -23,6 +21,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title=settings.APP_NAME, lifespan=lifespan)
 
+app.include_router(auth_router.router, prefix="/api/v1")
 app.include_router(user_router.router)
 
 
