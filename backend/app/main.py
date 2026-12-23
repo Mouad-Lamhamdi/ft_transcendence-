@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app import models
 from app.core.config import get_settings
 from app.core.database import Base, engine, get_db
-from app.routers import auth_router, user_router
+from app.routers import auth_router, user_router, vehicle_router
 
 settings = get_settings()
 
@@ -32,6 +32,7 @@ app.add_middleware(
 api = APIRouter(prefix="/api/v1")
 api.include_router(auth_router.router)
 api.include_router(user_router.router)
+api.include_router(vehicle_router.router)
 app.include_router(api)
 
 
