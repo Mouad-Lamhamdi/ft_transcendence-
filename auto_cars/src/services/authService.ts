@@ -72,7 +72,7 @@ export async function loginRequest(payload: LoginPayload): Promise<AuthResponse>
           ...data,
           user: {
             ...data.user,
-            role: data.user.role ?? payload.role,
+            role: data.user.role ?? 'customer',
           },
         }
       }
@@ -83,7 +83,7 @@ export async function loginRequest(payload: LoginPayload): Promise<AuthResponse>
   await delay(420)
   return {
     accessToken: `demo.jwt.${btoa(payload.email).replace(/=+$/, '')}`,
-    user: createDemoUser(payload.email, payload.role),
+    user: createDemoUser(payload.email, 'customer'),
   }
 }
 

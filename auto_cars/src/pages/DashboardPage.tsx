@@ -77,7 +77,7 @@ export function DashboardPage() {
                 </h2>
                 <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-orange-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-orange-600 dark:text-orange-400">
                   <Sparkles className="h-3 w-3" />
-                  {user?.tier ?? 'Showroom Plus'}
+                  Customer
                 </span>
               </div>
             </div>

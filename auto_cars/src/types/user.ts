@@ -18,7 +18,6 @@ export interface AuthResponse {
 export interface LoginPayload {
   email: string
   password: string
-  role: UserRole
 }
 
 export interface RegisterPayload {

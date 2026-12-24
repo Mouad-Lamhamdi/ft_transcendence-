@@ -157,7 +157,7 @@ export function AgencyDashboardPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-xs font-semibold tracking-[0.16em] text-orange-600 uppercase dark:text-orange-400">
-            Agency workspace
+            Agency owner
           </p>
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
             Welcome, {user?.fullName}
