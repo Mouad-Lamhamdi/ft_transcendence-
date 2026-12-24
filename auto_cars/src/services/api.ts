@@ -3,6 +3,7 @@ import axios from 'axios'
 export const TOKEN_STORAGE_KEY = 'auto_cars_jwt_token'
 export const USER_STORAGE_KEY = 'auto_cars_user'
 export const BOOKINGS_STORAGE_KEY = 'auto_cars_bookings'
+export const PUBLISHED_CARS_STORAGE_KEY = 'auto_cars_published_cars'
 export const THEME_STORAGE_KEY = 'auto_cars_theme'
 
 export const API_BASE_URL =

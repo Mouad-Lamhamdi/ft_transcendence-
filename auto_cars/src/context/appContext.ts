@@ -1,5 +1,11 @@
 import { createContext, useContext } from 'react'
-import type { Booking, LoginPayload, RegisterPayload, User } from '../types'
+import type {
+  Booking,
+  Car,
+  LoginPayload,
+  RegisterPayload,
+  User,
+} from '../types'
 
 export type ThemeMode = 'dark' | 'light'
 
@@ -10,11 +16,14 @@ export interface AppContextValue {
   user: User | null
   isAuthenticated: boolean
   bookings: Booking[]
-  login: (payload: LoginPayload) => Promise<void>
-  register: (payload: RegisterPayload) => Promise<void>
+  publishedCars: Car[]
+  login: (payload: LoginPayload) => Promise<User>
+  register: (payload: RegisterPayload) => Promise<User>
   logout: () => void
   addBooking: (booking: Omit<Booking, 'id' | 'status' | 'createdAt'>) => Booking
   cancelBooking: (bookingId: string) => void
+  publishCar: (car: Omit<Car, 'id' | 'ownerId'>, ownerId: string) => void
+  removePublishedCar: (carId: string, ownerId: string) => void
 }
 
 export const AppContext = createContext<AppContextValue | null>(null)

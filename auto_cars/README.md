@@ -30,3 +30,7 @@ If you are developing a production application, we recommend enabling type-aware
 ```
 
 See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+
+## Account roles
+
+Sign in or sign up as a customer to browse and book cars, or as an agency owner to publish and remove listings and review bookings for your cars. Agency listings are stored in the browser and are also available in the showroom catalog.

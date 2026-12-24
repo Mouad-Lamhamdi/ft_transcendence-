@@ -14,7 +14,11 @@ import {
   USER_STORAGE_KEY,
 } from './api'
 
-function createDemoUser(email: string, fullName?: string): User {
+function createDemoUser(
+  email: string,
+  role: User['role'],
+  fullName?: string,
+): User {
   const nameFromEmail = email
     .split('@')[0]
     .replace(/[._-]+/g, ' ')
@@ -25,6 +29,7 @@ function createDemoUser(email: string, fullName?: string): User {
     fullName: fullName?.trim() || nameFromEmail || 'Auto Cars Member',
     email: email.trim().toLowerCase(),
     memberSince: '2026',
+    role,
     preferredFuel: 'Electric',
     tier: 'Showroom Plus',
   }
@@ -34,7 +39,11 @@ export function getStoredUser(): User | null {
   try {
     const raw = localStorage.getItem(USER_STORAGE_KEY)
     if (!raw) return null
-    return JSON.parse(raw) as User
+    const user = JSON.parse(raw) as User
+    return {
+      ...user,
+      role: user.role === 'agency_owner' ? 'agency_owner' : 'customer',
+    }
   } catch {
     return null
   }
@@ -59,7 +68,13 @@ export async function loginRequest(payload: LoginPayload): Promise<AuthResponse>
     try {
       const { data } = await api.post<AuthResponse>('/auth/login', payload)
       if (data?.accessToken && data?.user) {
-        return data
+        return {
+          ...data,
+          user: {
+            ...data.user,
+            role: data.user.role ?? payload.role,
+          },
+        }
       }
     } catch {
     }
@@ -68,7 +83,7 @@ export async function loginRequest(payload: LoginPayload): Promise<AuthResponse>
   await delay(420)
   return {
     accessToken: `demo.jwt.${btoa(payload.email).replace(/=+$/, '')}`,
-    user: createDemoUser(payload.email),
+    user: createDemoUser(payload.email, payload.role),
   }
 }
 
@@ -79,7 +94,13 @@ export async function registerRequest(
     try {
       const { data } = await api.post<AuthResponse>('/auth/register', payload)
       if (data?.accessToken && data?.user) {
-        return data
+        return {
+          ...data,
+          user: {
+            ...data.user,
+            role: data.user.role ?? payload.role,
+          },
+        }
       }
     } catch {
     }
@@ -88,7 +109,7 @@ export async function registerRequest(
   await delay(500)
   return {
     accessToken: `demo.jwt.${btoa(payload.email).replace(/=+$/, '')}`,
-    user: createDemoUser(payload.email, payload.fullName),
+    user: createDemoUser(payload.email, payload.role, payload.fullName),
   }
 }
 

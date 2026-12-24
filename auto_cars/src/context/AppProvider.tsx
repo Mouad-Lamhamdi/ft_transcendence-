@@ -1,5 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
-import type { Booking, LoginPayload, RegisterPayload, User } from '../types'
+import type { Booking, Car, LoginPayload, RegisterPayload, User } from '../types'
 import { THEME_STORAGE_KEY } from '../services/api'
 import {
   clearAuthSession,
@@ -10,6 +10,7 @@ import {
   saveAuthSession,
   saveStoredBookings,
 } from '../services/authService'
+import { loadPublishedCars, savePublishedCars } from '../services/carService'
 import { AppContext, type ThemeMode } from './appContext'
 
 function getInitialTheme(): ThemeMode {
@@ -25,6 +26,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme)
   const [user, setUser] = useState<User | null>(() => getStoredUser())
   const [bookings, setBookings] = useState<Booking[]>(() => loadStoredBookings())
+  const [publishedCars, setPublishedCars] = useState<Car[]>(() => loadPublishedCars())
   const [wsConnected, setWsConnected] = useState<boolean>(true)
 
   // Keep <html> dark/light class synced for Tailwind v4 @custom-variant dark
@@ -72,12 +74,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const response = await loginRequest(payload)
     saveAuthSession(response)
     setUser(response.user)
+    return response.user
   }, [])
 
   const register = useCallback(async (payload: RegisterPayload) => {
     const response = await registerRequest(payload)
     saveAuthSession(response)
     setUser(response.user)
+    return response.user
   }, [])
 
   const logout = useCallback(() => {
@@ -113,6 +117,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
+  const publishCar = useCallback(
+    (car: Omit<Car, 'id' | 'ownerId'>, ownerId: string) => {
+      const publishedCar: Car = {
+        ...car,
+        id: `agency-${Date.now().toString(36)}`,
+        ownerId,
+      }
+      const next = [publishedCar, ...publishedCars]
+      savePublishedCars(next)
+      setPublishedCars(next)
+    },
+    [publishedCars],
+  )
+
+  const removePublishedCar = useCallback(
+    (carId: string, ownerId: string) => {
+      const next = publishedCars.filter(
+        (car) => car.id !== carId || car.ownerId !== ownerId,
+      )
+      savePublishedCars(next)
+      setPublishedCars(next)
+    },
+    [publishedCars],
+  )
+
   const value = useMemo(
     () => ({
       theme,
@@ -121,11 +150,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       user,
       isAuthenticated: Boolean(user),
       bookings,
+      publishedCars,
       login,
       register,
       logout,
       addBooking,
       cancelBooking,
+      publishCar,
+      removePublishedCar,
     }),
     [
       theme,
@@ -133,11 +165,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       wsConnected,
       user,
       bookings,
+      publishedCars,
       login,
       register,
       logout,
       addBooking,
       cancelBooking,
+      publishCar,
+      removePublishedCar,
     ],
   )
 

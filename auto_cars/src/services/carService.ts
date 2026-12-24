@@ -1,5 +1,25 @@
 import type { Car, CarFilters } from '../types'
-import { api, delay, USE_LIVE_API } from './api'
+import {
+  api,
+  delay,
+  PUBLISHED_CARS_STORAGE_KEY,
+  USE_LIVE_API,
+} from './api'
+
+export function loadPublishedCars(): Car[] {
+  try {
+    const raw = localStorage.getItem(PUBLISHED_CARS_STORAGE_KEY)
+    if (!raw) return []
+    const cars = JSON.parse(raw) as Car[]
+    return Array.isArray(cars) ? cars : []
+  } catch {
+    return []
+  }
+}
+
+export function savePublishedCars(cars: Car[]): void {
+  localStorage.setItem(PUBLISHED_CARS_STORAGE_KEY, JSON.stringify(cars))
+}
 
 export const FLEET_CARS: Car[] = [
   {

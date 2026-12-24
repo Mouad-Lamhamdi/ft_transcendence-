@@ -11,6 +11,7 @@ import type { Car, CarFilters, FuelType, TransmissionType } from '../types'
 import { fetchCars, filterAndSortCars } from '../services/carService'
 import { CarCard } from '../components/ui/CarCard'
 import { SkeletonGrid } from '../components/ui/Skeleton'
+import { useApp } from '../context/appContext'
 
 const INITIAL_FILTERS: CarFilters = {
   search: '',
@@ -27,6 +28,7 @@ const TRANSMISSION_OPTIONS: Array<TransmissionType | 'All'> = [
 ]
 
 export function CatalogPage() {
+  const { publishedCars } = useApp()
   const [cars, setCars] = useState<Car[]>([])
   const [filters, setFilters] = useState<CarFilters>(INITIAL_FILTERS)
   const [isLoading, setIsLoading] = useState(true)
@@ -49,7 +51,14 @@ export function CatalogPage() {
     return () => controller.abort()
   }, [])
 
-  const filteredCars = useMemo(() => filterAndSortCars(cars, filters), [cars, filters])
+  const catalogCars = useMemo(
+    () => [...publishedCars, ...cars.filter((car) => !publishedCars.some((item) => item.id === car.id))],
+    [cars, publishedCars],
+  )
+  const filteredCars = useMemo(
+    () => filterAndSortCars(catalogCars, filters),
+    [catalogCars, filters],
+  )
   const hasActiveFilters =
     filters.search !== INITIAL_FILTERS.search ||
     filters.fuel !== INITIAL_FILTERS.fuel ||
@@ -83,7 +92,7 @@ export function CatalogPage() {
           >
             {isLoading
               ? 'Loading vehicles…'
-              : `Showing ${filteredCars.length} of ${cars.length} vehicles`}
+              : `Showing ${filteredCars.length} of ${catalogCars.length} vehicles`}
           </p>
           {hasActiveFilters && (
             <button

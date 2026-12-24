@@ -23,6 +23,7 @@ export interface Car {
   description: string
   features: string[]
   featured?: boolean
+  ownerId?: string
 }
 
 export interface CarFilters {

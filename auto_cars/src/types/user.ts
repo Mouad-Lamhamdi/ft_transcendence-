@@ -1,8 +1,11 @@
+export type UserRole = 'customer' | 'agency_owner'
+
 export interface User {
   id: string
   fullName: string
   email: string
   memberSince: string
+  role: UserRole
   preferredFuel?: 'Electric' | 'Hybrid' | 'Petrol' | 'Diesel'
   tier: 'Standard' | 'Showroom Plus'
 }
@@ -15,12 +18,14 @@ export interface AuthResponse {
 export interface LoginPayload {
   email: string
   password: string
+  role: UserRole
 }
 
 export interface RegisterPayload {
   fullName: string
   email: string
   password: string
+  role: UserRole
 }
 
 export type BookingStatus = 'Confirmed' | 'Upcoming' | 'Cancelled'

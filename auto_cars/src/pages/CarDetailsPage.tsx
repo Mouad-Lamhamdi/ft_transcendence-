@@ -27,9 +27,9 @@ function toDateInputValue(offsetDays: number): string {
 export function CarDetailsPage() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { isAuthenticated, addBooking } = useApp()
+  const { isAuthenticated, addBooking, publishedCars } = useApp()
 
-  const [car, setCar] = useState<Car | null>(null)
+  const [loadedCar, setLoadedCar] = useState<Car | null>(null)
   const [loadedId, setLoadedId] = useState<string | null>(null)
   const [imgErrorForId, setImgErrorForId] = useState<string | null>(null)
 
@@ -38,17 +38,19 @@ export function CarDetailsPage() {
   const [includeInsurance, setIncludeInsurance] = useState(true)
   const [formError, setFormError] = useState<string | null>(null)
 
-  const isLoading = Boolean(id) && loadedId !== id
+  const car = publishedCars.find((item) => item.id === id) ?? loadedCar
+  const isLoading = Boolean(id) && !car && loadedId !== id
   const imgError = imgErrorForId === id
 
   useEffect(() => {
     if (!id) return
+    if (publishedCars.some((item) => item.id === id)) return
     const controller = new AbortController()
 
     fetchCarById(id, controller.signal)
       .then((found) => {
         if (!controller.signal.aborted) {
-          setCar(found)
+          setLoadedCar(found)
           setLoadedId(id)
         }
       })
@@ -57,7 +59,7 @@ export function CarDetailsPage() {
       })
 
     return () => controller.abort()
-  }, [id])
+  }, [id, publishedCars])
 
   const dayCount = useMemo(() => {
     const start = new Date(pickupDate).getTime()

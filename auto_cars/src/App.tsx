@@ -21,6 +21,7 @@ import { DashboardPage } from './pages/DashboardPage'
 import { PrivacyPage } from './pages/PrivacyPage'
 import { TermsPage } from './pages/TermsPage'
 import { GeneralAssistantPage } from './pages/GeneralAssistantPage'
+import { AgencyDashboardPage } from './pages/AgencyDashboardPage'
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -61,8 +62,11 @@ function App() {
             <Route path="/auth" element={<AuthPage />} />
 
             {/* Protected Route */}
-            <Route element={<ProtectedRoute />}>
+            <Route element={<ProtectedRoute role="customer" />}>
               <Route path="/dashboard" element={<DashboardPage />} />
+            </Route>
+            <Route element={<ProtectedRoute role="agency_owner" />}>
+              <Route path="/agency" element={<AgencyDashboardPage />} />
             </Route>
 
             {/* Mandatory Legal Pages */}
