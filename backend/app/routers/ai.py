@@ -8,7 +8,7 @@ from app.ai.deps import get_current_user_id
 from app.ai.llm_client import LLMError, stream_chat
 from app.core.database import get_db
 from app.schemas.ai import PromptRequest
-from app.services import rag, rate_limit
+from app.services import rag, rate_limit, recommendations
 router = APIRouter(prefix="/ai", tags=["ai"])
 
 
@@ -61,6 +61,7 @@ async def ask(
 
     prompt = rag.build_prompt(body.message, results)
     sources = rag.to_sources(results)
+    recommendations.save_interests(db, user_id, results)
     db.close()
 
     async def events():

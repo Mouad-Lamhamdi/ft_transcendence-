@@ -8,8 +8,7 @@ from sqlalchemy.orm import Session
 from app import models  # noqa: F401 - registers the models with Base.metadata
 from app.core.config import get_settings
 from app.core.database import Base, engine, get_db
-from app.routers import ai, auth_router, user_router, vehicle_router, review_router
-
+from app.routers import ai, auth_router, user_router, vehicle_router, review_router, recommendation_router
 settings = get_settings()
 
 
@@ -35,6 +34,7 @@ api.include_router(auth_router.router)
 api.include_router(user_router.router)
 api.include_router(vehicle_router.router)
 api.include_router(review_router.router)
+api.include_router(recommendation_router.router)
 api.include_router(ai.router)
 app.include_router(api)
 
