@@ -34,3 +34,11 @@ See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rule
 ## Account roles
 
 Sign in or sign up as a customer to browse and book cars, or as an agency owner to publish and remove listings and review bookings for your cars. Agency listings are stored in the browser and are also available in the showroom catalog.
+
+## Progressive web app
+
+The production build includes a web app manifest and a service worker. After the first successful visit, the app shell and loaded same-origin assets are available offline; live API requests still require a network connection. Use the production build and preview server to test service-worker installation.
+
+## Catalog pagination
+
+The car catalog displays six vehicles per page and resets to the first page when filters are cleared.

@@ -10,8 +10,12 @@ import {
 import type { Car, CarFilters, FuelType, TransmissionType } from '../types'
 import { fetchCars, filterAndSortCars } from '../services/carService'
 import { CarCard } from '../components/ui/CarCard'
+import { Button } from '../components/ui/Button'
+import { Pagination } from '../components/ui/Pagination'
 import { SkeletonGrid } from '../components/ui/Skeleton'
 import { useApp } from '../context/appContext'
+
+const PAGE_SIZE = 6
 
 const INITIAL_FILTERS: CarFilters = {
   search: '',
@@ -32,6 +36,7 @@ export function CatalogPage() {
   const [cars, setCars] = useState<Car[]>([])
   const [filters, setFilters] = useState<CarFilters>(INITIAL_FILTERS)
   const [isLoading, setIsLoading] = useState(true)
+  const [currentPage, setCurrentPage] = useState(1)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -59,6 +64,12 @@ export function CatalogPage() {
     () => filterAndSortCars(catalogCars, filters),
     [catalogCars, filters],
   )
+  const pageCount = Math.ceil(filteredCars.length / PAGE_SIZE)
+  const activePage = Math.min(currentPage, Math.max(pageCount, 1))
+  const visibleCars = filteredCars.slice(
+    (activePage - 1) * PAGE_SIZE,
+    activePage * PAGE_SIZE,
+  )
   const hasActiveFilters =
     filters.search !== INITIAL_FILTERS.search ||
     filters.fuel !== INITIAL_FILTERS.fuel ||
@@ -67,6 +78,12 @@ export function CatalogPage() {
 
   const handleReset = () => {
     setFilters(INITIAL_FILTERS)
+    setCurrentPage(1)
+  }
+
+  const updateFilters = (update: (previous: CarFilters) => CarFilters) => {
+    setFilters(update)
+    setCurrentPage(1)
   }
 
   return (
@@ -95,14 +112,14 @@ export function CatalogPage() {
               : `Showing ${filteredCars.length} of ${catalogCars.length} vehicles`}
           </p>
           {hasActiveFilters && (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               onClick={handleReset}
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200/70 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+              className="shrink-0 px-3 py-2"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Clear filters</span>
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -132,7 +149,7 @@ export function CatalogPage() {
                 type="text"
                 value={filters.search}
                 onChange={(e) =>
-                  setFilters((prev) => ({ ...prev, search: e.target.value }))
+                  updateFilters((prev) => ({ ...prev, search: e.target.value }))
                 }
                 placeholder="Make or model"
                 aria-label="Search vehicles"
@@ -149,7 +166,7 @@ export function CatalogPage() {
                 aria-label="Filter by fuel type"
                 value={filters.fuel}
                 onChange={(e) =>
-                  setFilters((prev) => ({
+                  updateFilters((prev) => ({
                     ...prev,
                     fuel: e.target.value as FuelType | 'All',
                   }))
@@ -174,7 +191,7 @@ export function CatalogPage() {
                 aria-label="Filter by transmission"
                 value={filters.transmission}
                 onChange={(e) =>
-                  setFilters((prev) => ({
+                  updateFilters((prev) => ({
                     ...prev,
                     transmission: e.target.value as TransmissionType | 'All',
                   }))
@@ -199,7 +216,7 @@ export function CatalogPage() {
                 aria-label="Sort vehicles"
                 value={filters.sort}
                 onChange={(e) =>
-                  setFilters((prev) => ({
+                  updateFilters((prev) => ({
                     ...prev,
                     sort: e.target.value as CarFilters['sort'],
                   }))
@@ -230,22 +247,29 @@ export function CatalogPage() {
               Try clearing one of your fuel, transmission, or search filters to view the
               full Auto Cars fleet.
             </p>
-            <button
-              type="button"
+            <Button
+              variant="primary"
               onClick={handleReset}
-              className="mt-5 cursor-pointer rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-orange-600"
+              className="mt-5 px-4 py-2"
             >
               Reset All Filters
-            </button>
+            </Button>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredCars.map((car) => (
+            {visibleCars.map((car) => (
               <CarCard key={car.id} car={car} />
             ))}
           </div>
         )}
       </div>
+      {!isLoading && filteredCars.length > 0 && (
+        <Pagination
+          currentPage={activePage}
+          pageCount={pageCount}
+          onPageChange={setCurrentPage}
+        />
+      )}
     </div>
   )
 }
