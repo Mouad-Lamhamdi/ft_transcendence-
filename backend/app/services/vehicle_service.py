@@ -47,20 +47,25 @@ def list_cars(db: Session) -> list[CarResponse]:
     return [_car(row) for row in rows]
 
 
-def get_car(car_id: str, db: Session) -> CarResponse:
+def find_vehicle(car_id: str, db: Session, *, lock: bool = False) -> RowMapping:
     vehicles = _vehicle_table(db.get_bind())
+    query = select(vehicles)
+    if lock:
+        query = query.with_for_update()
     if "slug" in vehicles.c:
-        query = select(vehicles).where(vehicles.c.slug == car_id)
-        row = db.execute(query).mappings().one_or_none()
+        row = db.execute(query.where(vehicles.c.slug == car_id)).mappings().one_or_none()
         if row is not None:
-            return _car(row)
+            return row
 
     # Accept a numeric primary key or the stable fallback slug of a legacy row.
     key = car_id.removeprefix("car-")
     if key.isascii() and key.isdecimal() and len(key) <= 10 and int(key) <= 2_147_483_647:
-        query = select(vehicles).where(vehicles.c.id == int(key))
-        row = db.execute(query).mappings().one_or_none()
+        row = db.execute(query.where(vehicles.c.id == int(key))).mappings().one_or_none()
         if row is not None:
-            return _car(row)
+            return row
 
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Car not found")
+
+
+def get_car(car_id: str, db: Session) -> CarResponse:
+    return _car(find_vehicle(car_id, db))
