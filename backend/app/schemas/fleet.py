@@ -71,6 +71,8 @@ class FleetVehicle(BaseModel):
     )
     slug: str | None
     title: str
+    image_url: str | None
+    pickup_location: str | None
     category: str
     city: str
     daily_price: float = Field(serialization_alias="pricePerDay")

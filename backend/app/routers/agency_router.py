@@ -7,8 +7,9 @@ from app.core.database import get_db
 from app.core.deps import require_role
 from app.models import Agency, User
 from app.schemas.agency import AgencyCreate, AgencyResponse, AgencyUpdate
+from app.schemas.booking import BookingResponse
 from app.schemas.fleet import FleetVehicle, VehicleCreate, VehicleUpdate
-from app.services import agency_service, fleet_service
+from app.services import agency_service, booking_service, fleet_service
 
 router = APIRouter(prefix="/agencies", tags=["agencies"])
 Database = Annotated[Session, Depends(get_db)]
@@ -41,6 +42,11 @@ def get_agency(agency: ManagedAgency):
 @router.patch("/{agency_id}", response_model=AgencyResponse)
 def update_agency(payload: AgencyUpdate, agency: ManagedAgency, db: Database):
     return agency_service.update_agency(agency, payload, db)
+
+
+@router.get("/{agency_id}/bookings", response_model=list[BookingResponse])
+def list_bookings(agency: ManagedAgency, db: Database):
+    return booking_service.agency_bookings(agency, db)
 
 
 @router.get("/{agency_id}/vehicles", response_model=list[FleetVehicle])

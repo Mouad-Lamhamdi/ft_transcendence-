@@ -85,12 +85,13 @@ Register an agency account and authorize it in Swagger. Use the numeric IDs retu
 | `GET` or `PATCH /agencies/{agency_id}` | Read the agency or edit name, city and description. |
 | `POST /agencies/{agency_id}/vehicles` | Send `{"title":"City EV","category":"EV","pricePerDay":45.25,"slug":"city-ev"}`. City defaults to the agency city. The slug is optional and fixed at creation. |
 | `GET /agencies/{agency_id}/vehicles` | Lists that fleet. Use numeric `id` for edits. String `ownerId` matches the owner's profile ID and `carId` matches the catalog and booking identifier. |
+| `GET /agencies/{agency_id}/bookings` | Read reservations for that fleet, including cancelled ones. Customer account details are omitted. |
 | `PATCH /agencies/{agency_id}/vehicles/{vehicle_id}` | Change details, price or availability, for example `{"isAvailable":false}`. |
 | `DELETE /agencies/{agency_id}/vehicles/{vehicle_id}` | Returns 204 on removal or 409 for any booking history, including cancellations. Disable the car instead to retain its history. |
 
 Only agency owners and admins can manage a given agency. Another owner's agency returns 403. A vehicle outside the selected fleet returns 404. Requests cannot assign owner IDs or transfer vehicles.
 
-Signup creates a user only. Load `GET /agencies` to select an agency or create the first one. The public catalog omits owner IDs. `GET /bookings/me` lists personal bookings only. There is no agency-wide reservation feed.
+Signup creates a user only. Load `GET /agencies` to select an agency or create the first one. The public catalog omits owner IDs. `GET /bookings/me` lists personal bookings only. Managing a fleet does not grant permission to cancel customer bookings.
 
 ## Configuration and open security work
 

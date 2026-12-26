@@ -3,9 +3,9 @@ from decimal import Decimal
 
 from fastapi import HTTPException
 from sqlalchemy import select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, contains_eager, selectinload
 
-from app.models import Booking, User
+from app.models import Agency, Booking, User, Vehicle
 from app.schemas.booking import BookingCreate, BookingResponse
 from app.services.vehicle_service import find_vehicle
 
@@ -78,6 +78,17 @@ def my_bookings(user: User, db: Session) -> list[BookingResponse]:
         select(Booking)
         .where(Booking.user_id == user.id)
         .options(selectinload(Booking.vehicle))
+        .order_by(Booking.created_at.desc(), Booking.id.desc())
+    )
+    return [_response(booking) for booking in db.scalars(query)]
+
+
+def agency_bookings(agency: Agency, db: Session) -> list[BookingResponse]:
+    query = (
+        select(Booking)
+        .join(Booking.vehicle)
+        .where(Vehicle.agency_id == agency.id)
+        .options(contains_eager(Booking.vehicle))
         .order_by(Booking.created_at.desc(), Booking.id.desc())
     )
     return [_response(booking) for booking in db.scalars(query)]
