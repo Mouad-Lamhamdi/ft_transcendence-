@@ -1,0 +1,37 @@
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models import Agency, User, Vehicle
+from app.scripts.seed import AGENCIES, VEHICLES, seed_agencies, seed_vehicles
+from test_api import ApiCase
+
+
+class SeedTests(ApiCase):
+    def test_repeat_and_conflicting_owners(self):
+        with Session(self.engine) as db:
+            self.assertEqual(seed_vehicles(db, seed_agencies(db)), (len(VEHICLES), 0))
+            db.commit()
+            self.assertEqual(seed_vehicles(db, seed_agencies(db)), (0, len(VEHICLES)))
+            db.commit()
+
+        self.add_car()
+        with Session(self.engine) as db:
+            other = db.scalar(select(Agency).where(Agency.name == "Test fleet"))
+            vehicle = db.scalar(select(Vehicle).where(Vehicle.slug == VEHICLES[0]["slug"]))
+            vehicle.agency_id = other.id
+            db.flush()
+            with self.assertRaisesRegex(ValueError, "Vehicle belongs"):
+                seed_vehicles(db, seed_agencies(db))
+            db.rollback()
+
+            agency = db.scalar(select(Agency).where(Agency.name == AGENCIES[0]["name"]))
+            agency.owner_id = other.owner_id
+            db.flush()
+            with self.assertRaisesRegex(ValueError, "Agency belongs"):
+                seed_agencies(db)
+            db.rollback()
+
+            db.get(User, agency.owner_id).hashed_password = "different"
+            db.flush()
+            with self.assertRaisesRegex(ValueError, "Demo owner email"):
+                seed_agencies(db)
