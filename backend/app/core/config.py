@@ -19,7 +19,17 @@ class Settings(BaseSettings):
         default="http://localhost:5173", pattern=r"^https?://[^/*?#\s]+/?$"
     )
 
-    # Compose supplies environment variables even when .env isn't in the image.
+    # LLM
+    OLLAMA_BASE_URL: str = "http://host.docker.internal:11434"
+    OLLAMA_MODEL: str = "qwen3:4b-instruct-2507-q4_K_M"
+    LLM_TIMEOUT_SECONDS: float = 120.0
+
+    AI_REQUESTS_PER_MINUTE: int = 10
+    AI_DAILY_TOKEN_BUDGET: int = 60_000
+
+    EMBEDDING_DIM: int = 384
+    EMBEDDING_MODEL: str = "all-minilm"
+
     model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
 
 

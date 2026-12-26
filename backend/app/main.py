@@ -5,17 +5,18 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app import models
+from app import models  # noqa: F401 - registers the models with Base.metadata
 from app.core.config import get_settings
 from app.core.database import Base, engine, get_db
-from app.routers import auth_router, user_router, vehicle_router
+from app.routers import ai, auth_router, user_router, vehicle_router
 
 settings = get_settings()
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Create PostgreSQL tables for models that do not exist yet
+    with engine.begin() as conn:
+        conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
     Base.metadata.create_all(bind=engine)
     yield
 
@@ -33,12 +34,10 @@ api = APIRouter(prefix="/api/v1")
 api.include_router(auth_router.router)
 api.include_router(user_router.router)
 api.include_router(vehicle_router.router)
+api.include_router(ai.router)
 app.include_router(api)
 
 
-#This sends a very simple SQL query to PostgreSQL, 
-#"Can you execute a query for me?"
-#basically a connection test with the database.
 @app.get("/health")
 def health_check(db: Session = Depends(get_db)) -> dict[str, str]:
     db.execute(text("SELECT 1"))

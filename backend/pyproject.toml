@@ -37,6 +37,7 @@ dependencies = [
     "opentelemetry-proto==1.46.1",
     "opentelemetry-sdk==1.46.1",
     "opentelemetry-semantic-conventions==0.67b1",
+    "pgvector==0.4.1",
     "protobuf==7.37.0",
     "psycopg==3.3.10",
     "psycopg-binary==3.3.10",
