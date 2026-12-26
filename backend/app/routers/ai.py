@@ -61,6 +61,7 @@ async def ask(
 
     prompt = rag.build_prompt(body.message, results)
     sources = rag.to_sources(results)
+    db.close()
 
     async def events():
         usage = {}
