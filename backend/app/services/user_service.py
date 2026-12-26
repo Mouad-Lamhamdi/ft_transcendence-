@@ -25,7 +25,7 @@ def _save_user(user: models.User, db: Session) -> models.User:
     return user
 
 
-def create_user(user: createUser, db: Session) -> models.User:
+def create_user(user: createUser, db: Session, *, role: str = "customer") -> models.User:
     existing_user = db.scalar(select(models.User).where(models.User.email == user.email))
     if existing_user:
         raise HTTPException(
@@ -34,6 +34,7 @@ def create_user(user: createUser, db: Session) -> models.User:
         )
 
     db_user = models.User(
+        role=role,
         email=user.email,
         username=user.username,
         full_name=user.full_name,

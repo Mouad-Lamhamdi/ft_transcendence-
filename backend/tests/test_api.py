@@ -1,0 +1,129 @@
+"""From backend/: uv run --frozen python -m unittest discover -s tests -v
+
+Requires local PostgreSQL and permission to create isolated test schemas.
+"""
+import secrets
+import unittest
+from unittest.mock import patch
+from uuid import uuid4
+
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+from sqlalchemy.schema import CreateSchema, DropSchema
+
+from app.core.config import get_settings
+from app.core.database import Base, get_db
+from app.main import app
+from app.models import Agency, User, Vehicle
+
+API = "/api/v1"
+
+
+class ApiCase(unittest.TestCase):
+    def setUp(self):
+        settings = get_settings()
+        self.enterContext(patch.object(settings, "SECRET_KEY", SecretStr(secrets.token_hex(32))))
+        schema = "test_autocars_" + uuid4().hex
+        # No public fallback. Even a missing table cannot direct writes to live data.
+        self.engine = create_engine(
+            settings.DATABASE_URL,
+            connect_args={"options": f"-csearch_path={schema} -cstatement_timeout=10000"},
+        )
+        self.addCleanup(self.engine.dispose)
+        with self.engine.begin() as conn:
+            conn.execute(CreateSchema(schema))
+            Base.metadata.create_all(conn)
+        self.addCleanup(self.drop_schema, schema)
+
+        def test_db():
+            with Session(self.engine) as db:
+                yield db
+
+        self.enterContext(patch.dict(app.dependency_overrides, {get_db: test_db}))
+        # Skip the application lifespan, which targets the configured app database.
+        self.client = TestClient(app)
+        self.addCleanup(self.client.close)
+
+    def drop_schema(self, schema):
+        with self.engine.begin() as conn:
+            conn.execute(DropSchema(schema, cascade=True))
+
+    def register(self, name, **fields):
+        response = self.client.post(API + "/auth/register", json={
+            "fullName": name, "email": f"{name}@example.com",
+            "password": "sample-password", **fields,
+        })
+        self.assertEqual(response.status_code, 201)
+        body = response.json()
+        return body["user"], {"Authorization": "Bearer " + body["accessToken"]}
+
+    def add_car(self):
+        with Session(self.engine) as db:
+            owner = User(username="fleet", email="fleet@example.com",
+                         hashed_password="!disabled", role="agency")
+            agency = Agency(owner=owner, city="Rabat", name="Test fleet")
+            db.add(Vehicle(agency=agency, title="Test EV", category="EV",
+                           slug="test-ev", city="Rabat", daily_price="41.25"))
+            db.commit()
+
+
+class AuthAndCatalogTests(ApiCase):
+    def test_signup_login_and_profile(self):
+        url = API + "/auth"
+        creds = {"email": "alice@example.com", "password": "sample-password"}
+        for role in ("admin", "unknown"):
+            response = self.client.post(url + "/register", json={
+                **creds, "fullName": "Alice", "role": role,
+            })
+            self.assertEqual(response.status_code, 422)
+        user, headers = self.register("alice")
+        self.assertEqual(user["role"], "customer")
+        self.assertEqual(self.register("fleet", role="agency")[0]["role"], "agency")
+        self.assertEqual(self.client.get(url + "/me").status_code, 401)
+        self.assertEqual(self.client.get(url + "/me", headers=headers).json(), user)
+        self.assertEqual(self.client.post(url + "/login", json=creds).json()["user"], user)
+        creds["password"] = "wrong"
+        self.assertEqual(self.client.post(url + "/login", json=creds).status_code, 401)
+
+    def test_user_permissions_follow_database_role(self):
+        user, headers = self.register("alice")
+        other, _ = self.register("bob")
+        users = API + "/users"
+        target = users + "/" + other["id"]
+        me = users + "/" + user["id"]
+        edit = {"fullName": "New Name"}
+        self.assertEqual(self.client.get(users, headers=headers).status_code, 403)
+        self.assertEqual(self.client.post(users, headers=headers, json={
+            "email": "new@example.com", "username": "new", "password": "new-password",
+        }).status_code, 403)
+        self.assertEqual(self.client.patch(me, headers=headers, json={"role": "admin"}).status_code, 422)
+        self.assertEqual(self.client.patch(me, headers=headers, json=edit).status_code, 200)
+        self.assertEqual(self.client.patch(target, headers=headers, json=edit).status_code, 403)
+        self.assertEqual(self.client.delete(target, headers=headers).status_code, 403)
+        with Session(self.engine) as db:
+            db.get(User, int(user["id"])).role = "admin"
+            db.commit()
+        self.assertEqual(self.client.get(users, headers=headers).status_code, 200)
+        self.assertEqual(self.client.delete(target, headers=headers).status_code, 204)
+
+    def test_cors_preflight(self):
+        allowed = get_settings().FRONTEND_ORIGIN.rstrip("/")
+        for origin, status in [(allowed, 200), ("https://other.invalid", 400)]:
+            response = self.client.options(API + "/auth/login", headers={
+                "Origin": origin, "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "Authorization, Content-Type",
+            })
+            self.assertEqual(response.status_code, status)
+            self.assertEqual(response.headers.get("access-control-allow-origin"),
+                             allowed if status == 200 else None)
+
+    def test_catalog(self):
+        self.add_car()
+        cars = API + "/cars"
+        car = self.client.get(cars).json()[0]
+        self.assertEqual(car["pricePerDay"], 41.25)
+        for key in ("1", "car-1", "test-ev"):
+            self.assertEqual(self.client.get(cars + "/" + key).json(), car)
+        self.assertEqual(self.client.get(cars + "/missing").status_code, 404)

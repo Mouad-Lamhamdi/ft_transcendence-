@@ -2,21 +2,25 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.deps import get_current_user
+from app.core.deps import get_current_user, require_role
 from app.models.user import User
 from app.schemas.user import AuthUser, UserResponse, UserUpdate, createUser
 from app.services.auth_service import user_profile
 from app.services.user_service import create_user, delete_user, list_users, update_user
 
 router = APIRouter(prefix="/users", tags=["users"])
+admin_only = Depends(require_role("admin"))
 
 
-@router.get("", response_model=list[UserResponse], dependencies=[Depends(get_current_user)])
+@router.get("", response_model=list[UserResponse], dependencies=[admin_only])
 def get_users(db: Session = Depends(get_db)):
     return list_users(db)
 
 
-@router.post("", status_code=status.HTTP_201_CREATED, response_model=UserResponse)
+@router.post(
+    "", status_code=status.HTTP_201_CREATED, response_model=UserResponse,
+    dependencies=[admin_only],
+)
 def add_user(user: createUser, db: Session = Depends(get_db)):
     return create_user(user, db)
 

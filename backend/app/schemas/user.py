@@ -11,6 +11,7 @@ class AuthUser(BaseModel):
     full_name: str
     email: EmailStr
     member_since: str
+    role: str
     preferred_fuel: Literal["Electric", "Hybrid", "Petrol", "Diesel"] | None = None
     tier: Literal["Standard", "Showroom Plus"] = "Standard"
 
@@ -22,6 +23,8 @@ class userBase(BaseModel):
 
 
 class createUser(userBase):
+    model_config = ConfigDict(extra="forbid")
+
     password: str = Field(min_length=8)
 
 
@@ -41,6 +44,8 @@ class privateUserRespone(UserResponse):
 
 
 class UserUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     username: str | None = Field(None, min_length=1, max_length=50)
     email: EmailStr | None = Field(None, max_length=120)
     full_name: str | None = Field(
