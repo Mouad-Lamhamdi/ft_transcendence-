@@ -1,11 +1,15 @@
 from contextlib import asynccontextmanager
-from fastapi import Depends, FastAPI
+
+from fastapi import APIRouter, Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
+
+from app import models  # noqa: F401 - registers the models with Base.metadata
 from app.core.config import get_settings
 from app.core.database import Base, engine, get_db
-import app.models  # noqa: F401 - ensures models register with Base.metadata
-from app.routers import ai 
+from app.routers import ai, auth_router, user_router, vehicle_router
+
 settings = get_settings()
 
 
@@ -18,7 +22,20 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title=settings.APP_NAME, lifespan=lifespan)
-app.include_router(ai.router)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[settings.FRONTEND_ORIGIN.rstrip("/")],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+
+api = APIRouter(prefix="/api/v1")
+api.include_router(auth_router.router)
+api.include_router(user_router.router)
+api.include_router(vehicle_router.router)
+api.include_router(ai.router)
+app.include_router(api)
 
 
 @app.get("/health")
@@ -30,4 +47,3 @@ def health_check(db: Session = Depends(get_db)) -> dict[str, str]:
         "app": settings.APP_NAME,
         "env": settings.APP_ENV,
     }
-
