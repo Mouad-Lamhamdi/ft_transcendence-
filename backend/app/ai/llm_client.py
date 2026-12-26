@@ -100,3 +100,27 @@ async def embed(texts: list[str]) -> list[list[float]]:
     body = response.json()
     check_for_error(response.status_code, body)
     return body["embeddings"]
+
+
+
+async def chat_json(prompt: str, system: str, schema: dict, usage: dict | None = None) -> str:
+    """Send a prompt and return one complete answer that follows a JSON schema."""
+    payload = build_payload(prompt, system)
+    payload["stream"] = False
+    payload["format"] = schema
+    payload["options"] = {"temperature": 0}
+
+    try:
+        async with httpx.AsyncClient(timeout=settings.LLM_TIMEOUT_SECONDS) as client:
+            response = await client.post(CHAT_URL, json=payload)
+    except httpx.ConnectError:
+        raise LLMError("Cannot reach Ollama. Is the Ollama app running?")
+    except httpx.TimeoutException:
+        raise LLMError("The model took too long to answer.")
+
+    body = response.json()
+    check_for_error(response.status_code, body)
+    if usage is not None:
+        usage["input_tokens"] = body.get("prompt_eval_count", 0)
+        usage["output_tokens"] = body.get("eval_count", 0)
+    return body["message"]["content"]
