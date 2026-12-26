@@ -5,7 +5,7 @@ from test_bookings import BOOKINGS, day
 
 class FleetTests(ApiCase):
     def fleet(self, name):
-        _, headers = self.register(name, role="agency")
+        _, headers = self.register(name, role="agency_owner")
         agency = self.client.post(AGENCIES, headers=headers, json={"name": name, "city": "Rabat"})
         return f"{AGENCIES}/{agency.json()['id']}/vehicles", headers
 
@@ -14,10 +14,15 @@ class FleetTests(ApiCase):
         other_url, other = self.fleet("bob")
         data = {"title": "Test EV", "category": "EV", "pricePerDay": 30, "slug": "test-ev"}
         self.assertEqual(self.client.post(url, headers=other, json=data).status_code, 403)
-        for invalid in ({"agencyId": 2}, {"slug": "car-2"}, {"pricePerDay": 0}, {"rating": 5}):
+        for invalid in ({"agencyId": 2}, {"ownerId": "2"}, {"slug": "car-2"},
+                        {"pricePerDay": 0}, {"rating": 5}):
             self.assertEqual(self.client.post(url, headers=owner, json=data | invalid).status_code, 422)
         created = self.client.post(url, headers=owner, json=data)
         self.assertEqual(created.status_code, 201)
+        profile = self.client.get(API + "/users/me", headers=owner).json()
+        self.assertEqual(created.json()["ownerId"], profile["id"])
+        self.assertEqual(created.json()["carId"], "test-ev")
+        self.assertEqual(self.client.get(other_url, headers=other).json(), [])
         self.assertEqual(self.client.get(url, headers=owner).json(), [created.json()])
         self.assertEqual(self.client.post(other_url, headers=other, json=data).status_code, 409)
         car = f"/{created.json()['id']}"
@@ -30,6 +35,7 @@ class FleetTests(ApiCase):
         self.assertEqual(self.client.patch(url + car, headers=owner, json=patch).status_code, 200)
         public = API + "/cars/test-ev"
         listing = self.client.get(public).json()
+        self.assertNotIn("ownerId", listing)
         self.assertEqual(listing["pricePerDay"], 45.25)
         self.assertEqual(listing["status"], "Rented")
         self.assertEqual(self.client.delete(url + car, headers=owner).status_code, 204)
@@ -40,9 +46,10 @@ class FleetTests(ApiCase):
         _, customer = self.register("charlie")
         data = {"title": "Compact", "category": "City", "pricePerDay": 35}
         vehicle = self.client.post(url, headers=owner, json=data).json()
+        self.assertEqual(vehicle["carId"], f"car-{vehicle['id']}")
         car = f"{url}/{vehicle['id']}"
         booking = self.client.post(BOOKINGS, headers=customer, json={
-            "carId": f"car-{vehicle['id']}", "pickupDate": day(1), "returnDate": day(3),
+            "carId": vehicle["carId"], "pickupDate": day(1), "returnDate": day(3),
         })
         self.assertEqual(booking.status_code, 201)
         self.assertEqual(self.client.delete(car, headers=owner).status_code, 409)

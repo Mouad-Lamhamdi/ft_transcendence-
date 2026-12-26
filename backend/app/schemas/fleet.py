@@ -1,7 +1,9 @@
 from decimal import Decimal
 from typing import Annotated, Self
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    AliasPath, BaseModel, ConfigDict, Field, computed_field, field_validator, model_validator,
+)
 from pydantic.alias_generators import to_camel
 
 from app.schemas.agency import City, ManagementInput, Name
@@ -64,6 +66,9 @@ class FleetVehicle(BaseModel):
 
     id: int
     agency_id: int
+    owner_id: str = Field(
+        validation_alias=AliasPath("agency", "owner_id"), coerce_numbers_to_str=True
+    )
     slug: str | None
     title: str
     category: str
@@ -71,3 +76,9 @@ class FleetVehicle(BaseModel):
     daily_price: float = Field(serialization_alias="pricePerDay")
     is_available: bool
     features: list[str]
+
+    @computed_field
+    @property
+    def car_id(self) -> str:
+        """Match the booking and catalog identifier while retaining the numeric fleet ID."""
+        return self.slug or f"car-{self.id}"
