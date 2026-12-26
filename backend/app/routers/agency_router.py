@@ -7,7 +7,8 @@ from app.core.database import get_db
 from app.core.deps import require_role
 from app.models import Agency, User
 from app.schemas.agency import AgencyCreate, AgencyResponse, AgencyUpdate
-from app.services import agency_service
+from app.schemas.fleet import FleetVehicle, VehicleCreate, VehicleUpdate
+from app.services import agency_service, fleet_service
 
 router = APIRouter(prefix="/agencies", tags=["agencies"])
 Database = Annotated[Session, Depends(get_db)]
@@ -40,3 +41,23 @@ def get_agency(agency: ManagedAgency):
 @router.patch("/{agency_id}", response_model=AgencyResponse)
 def update_agency(payload: AgencyUpdate, agency: ManagedAgency, db: Database):
     return agency_service.update_agency(agency, payload, db)
+
+
+@router.get("/{agency_id}/vehicles", response_model=list[FleetVehicle])
+def list_vehicles(agency: ManagedAgency, db: Database):
+    return fleet_service.list_vehicles(agency, db)
+
+
+@router.post("/{agency_id}/vehicles", response_model=FleetVehicle, status_code=201)
+def create_vehicle(payload: VehicleCreate, agency: ManagedAgency, db: Database):
+    return fleet_service.create_vehicle(agency, payload, db)
+
+
+@router.patch("/{agency_id}/vehicles/{vehicle_id}", response_model=FleetVehicle)
+def update_vehicle(vehicle_id: RecordId, payload: VehicleUpdate, agency: ManagedAgency, db: Database):
+    return fleet_service.update_vehicle(agency, vehicle_id, payload, db)
+
+
+@router.delete("/{agency_id}/vehicles/{vehicle_id}", status_code=204)
+def delete_vehicle(vehicle_id: RecordId, agency: ManagedAgency, db: Database):
+    fleet_service.delete_vehicle(agency, vehicle_id, db)

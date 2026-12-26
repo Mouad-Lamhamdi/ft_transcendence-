@@ -1,0 +1,51 @@
+from test_agencies import AGENCIES
+from test_api import API, ApiCase
+from test_bookings import BOOKINGS, day
+
+
+class FleetTests(ApiCase):
+    def fleet(self, name):
+        _, headers = self.register(name, role="agency")
+        agency = self.client.post(AGENCIES, headers=headers, json={"name": name, "city": "Rabat"})
+        return f"{AGENCIES}/{agency.json()['id']}/vehicles", headers
+
+    def test_fleet_scope_and_catalog(self):
+        url, owner = self.fleet("alice")
+        other_url, other = self.fleet("bob")
+        data = {"title": "Test EV", "category": "EV", "pricePerDay": 30, "slug": "test-ev"}
+        self.assertEqual(self.client.post(url, headers=other, json=data).status_code, 403)
+        for invalid in ({"agencyId": 2}, {"slug": "car-2"}, {"pricePerDay": 0}, {"rating": 5}):
+            self.assertEqual(self.client.post(url, headers=owner, json=data | invalid).status_code, 422)
+        created = self.client.post(url, headers=owner, json=data)
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(self.client.get(url, headers=owner).json(), [created.json()])
+        self.assertEqual(self.client.post(other_url, headers=other, json=data).status_code, 409)
+        car = f"/{created.json()['id']}"
+        patch = {"pricePerDay": 45.25, "isAvailable": False}
+        for path, code in [(url + car, 403), (other_url + car, 404)]:
+            self.assertEqual(self.client.patch(path, headers=other, json=patch).status_code, code)
+            self.assertEqual(self.client.delete(path, headers=other).status_code, code)
+        for invalid in ({"agencyId": 2}, {"slug": "rename"}, {"pricePerDay": None}, {}):
+            self.assertEqual(self.client.patch(url + car, headers=owner, json=invalid).status_code, 422)
+        self.assertEqual(self.client.patch(url + car, headers=owner, json=patch).status_code, 200)
+        public = API + "/cars/test-ev"
+        listing = self.client.get(public).json()
+        self.assertEqual(listing["pricePerDay"], 45.25)
+        self.assertEqual(listing["status"], "Rented")
+        self.assertEqual(self.client.delete(url + car, headers=owner).status_code, 204)
+        self.assertEqual(self.client.get(public).status_code, 404)
+
+    def test_keep_vehicle_after_cancellation(self):
+        url, owner = self.fleet("alice")
+        _, customer = self.register("charlie")
+        data = {"title": "Compact", "category": "City", "pricePerDay": 35}
+        vehicle = self.client.post(url, headers=owner, json=data).json()
+        car = f"{url}/{vehicle['id']}"
+        booking = self.client.post(BOOKINGS, headers=customer, json={
+            "carId": f"car-{vehicle['id']}", "pickupDate": day(1), "returnDate": day(3),
+        })
+        self.assertEqual(booking.status_code, 201)
+        self.assertEqual(self.client.delete(car, headers=owner).status_code, 409)
+        cancel = f"{BOOKINGS}/{booking.json()['id']}/cancel"
+        self.assertEqual(self.client.patch(cancel, headers=customer).status_code, 200)
+        self.assertEqual(self.client.delete(car, headers=owner).status_code, 409)
