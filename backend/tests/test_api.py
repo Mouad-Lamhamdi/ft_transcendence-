@@ -4,19 +4,21 @@ Requires local PostgreSQL and permission to create isolated test schemas.
 """
 import secrets
 import unittest
+from decimal import Decimal
+from pathlib import Path
 from unittest.mock import patch
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 from sqlalchemy.schema import CreateSchema, DropSchema
 
 from app.core.config import get_settings
 from app.core.database import Base, get_db
 from app.main import app
-from app.models import Agency, User, Vehicle
+from app.models import Agency, Booking, User, Vehicle
 
 API = "/api/v1"
 
@@ -67,6 +69,32 @@ class ApiCase(unittest.TestCase):
             db.add(Vehicle(agency=agency, title="Test EV", category="EV",
                            slug="test-ev", city="Rabat", daily_price="41.25"))
             db.commit()
+
+
+class MigrationTests(ApiCase):
+    def test_legacy_booking_keeps_total_without_inventing_rate(self):
+        self.add_car()
+        with self.engine.begin() as conn:
+            conn.exec_driver_sql("ALTER TABLE vehicles ALTER daily_price TYPE double precision")
+            conn.exec_driver_sql("""
+                ALTER TABLE bookings DROP COLUMN daily_rate, DROP COLUMN include_insurance,
+                DROP CONSTRAINT booking_dates_ordered, ALTER total_price TYPE double precision
+            """)
+            conn.exec_driver_sql("""
+                INSERT INTO bookings (vehicle_id, user_id, start_date, end_date, status,
+                                      total_price, created_at)
+                VALUES (1, 1, CURRENT_DATE, CURRENT_DATE + 1, 'confirmed', 59.25, now())
+            """)
+        migration = Path(__file__).resolve().parents[1] / "migrations/002_booking_prices.sql"
+        with self.engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+            for _ in range(2):
+                conn.exec_driver_sql(migration.read_text())
+        with Session(self.engine) as db:
+            booking = db.get(Booking, 1)
+            self.assertEqual(booking.total_price, Decimal("59.25"))
+            self.assertIsNone(booking.daily_rate)
+            self.assertIsNone(booking.include_insurance)
+            self.assertEqual(db.scalar(text("SELECT daily_price FROM vehicles")), Decimal("41.25"))
 
 
 class AuthAndCatalogTests(ApiCase):

@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
-from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text
+from decimal import Decimal
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base
 
@@ -12,7 +13,7 @@ class Vehicle(Base):
     title: Mapped[str] = mapped_column(String(150), nullable=False)
     city: Mapped[str] = mapped_column(String(100), index=True, nullable=False)
     category: Mapped[str] = mapped_column(String(50), index=True, nullable=False)
-    daily_price: Mapped[float] = mapped_column(Float, nullable=False)
+    daily_price: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     is_available: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
