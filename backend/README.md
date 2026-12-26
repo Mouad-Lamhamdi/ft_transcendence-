@@ -67,9 +67,10 @@ The suite covers authentication, permissions, CORS, catalog lookups, booking ove
 
 All routes below use `/api/v1`. The health check stays at `/health`.
 
-- Register with `POST /auth/register` using `fullName`, `email`, `password` (at least eight characters) and optional `role`. Signup accepts `customer` by default or `agency`. It rejects `admin`.
+- Register with `POST /auth/register` using `fullName`, `email`, `password` (at least eight characters) and optional `role`. Choose `customer` (default) or `agency_owner`. Legacy `agency` input still works. Signup rejects `admin`, unknown roles and extra fields.
 - `POST /auth/login` accepts JSON email and password. Send the returned `accessToken` as a Bearer token. In Swagger, select **Authorize** and use the email as the username. Swagger submits the form to `/auth/token`. Check the profile with `GET /auth/me`.
-- Permissions use the current database role. Listing or creating users through `/users` requires admin access. Updating or deleting a user requires that user or an admin.
+- Registration and JSON login return `{accessToken, user}`. Both `GET /auth/me` and `GET /users/me` return the same user directly. Its fields are `id` (string), `fullName`, `email`, `memberSince`, `role`, `preferredFuel` (nullable) and `tier`. Read `user.role` for dashboard routing. Existing admins retain `admin`.
+- Both owner spellings map to `agency` in PostgreSQL and to `agency_owner` on the profile. Permissions use the current database role, even with an older token. Listing or creating users through `/users` requires admin access. Updating or deleting a user requires that user or an admin.
 - `GET /cars` and `GET /cars/{car_id}` are public. Detail lookup accepts a slug, numeric ID or `car-<id>`. Catalog status reflects the vehicle's availability flag. A date-specific booking can still conflict.
 - Customers use `POST /bookings` with `carId`, `pickupDate`, `returnDate` and optional `includeInsurance`. Prices use the daily rate plus 14 per insured day and a flat 18 service fee. Another rental can begin on the return date. Overlaps and unavailable cars return 409. Use `GET /bookings/me` for personal history. Only the booking owner or an admin can read `GET /bookings/{id}` or use `PATCH /bookings/{id}/cancel`.
 
@@ -83,11 +84,13 @@ Register an agency account and authorize it in Swagger. Use the numeric IDs retu
 | `GET /agencies` | Lists owned agencies. Admins can see all. |
 | `GET` or `PATCH /agencies/{agency_id}` | Read the agency or edit name, city and description. |
 | `POST /agencies/{agency_id}/vehicles` | Send `{"title":"City EV","category":"EV","pricePerDay":45.25,"slug":"city-ev"}`. City defaults to the agency city. The slug is optional and fixed at creation. |
-| `GET /agencies/{agency_id}/vehicles` | Lists that fleet with numeric vehicle IDs. |
+| `GET /agencies/{agency_id}/vehicles` | Lists that fleet. Use numeric `id` for edits. String `ownerId` matches the owner's profile ID and `carId` matches the catalog and booking identifier. |
 | `PATCH /agencies/{agency_id}/vehicles/{vehicle_id}` | Change details, price or availability, for example `{"isAvailable":false}`. |
 | `DELETE /agencies/{agency_id}/vehicles/{vehicle_id}` | Returns 204 on removal or 409 for any booking history, including cancellations. Disable the car instead to retain its history. |
 
 Only agency owners and admins can manage a given agency. Another owner's agency returns 403. A vehicle outside the selected fleet returns 404. Requests cannot assign owner IDs or transfer vehicles.
+
+Signup creates a user only. Load `GET /agencies` to select an agency or create the first one. The public catalog omits owner IDs. `GET /bookings/me` lists personal bookings only. There is no agency-wide reservation feed.
 
 ## Configuration and open security work
 
