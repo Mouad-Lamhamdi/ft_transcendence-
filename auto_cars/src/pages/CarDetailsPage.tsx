@@ -1,3 +1,4 @@
+import { Button } from '../components/ui/Button'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import {
@@ -355,7 +356,7 @@ export function CarDetailsPage() {
               </p>
             )}
 
-            <button
+            <Button
               type="button"
               onClick={handleBookNow}
               disabled={!isAvailable}
@@ -366,7 +367,7 @@ export function CarDetailsPage() {
                 : isAuthenticated
                   ? 'Confirm Booking'
                   : 'Sign In to Book'}
-            </button>
+            </Button>
 
             <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[11px] text-slate-500 dark:text-slate-400">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />

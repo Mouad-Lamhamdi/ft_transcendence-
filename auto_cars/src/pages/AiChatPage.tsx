@@ -1,3 +1,4 @@
+import { Button } from '../components/ui/Button'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import {
   Bot,
@@ -320,25 +321,25 @@ export function AiChatPage() {
             <h2 className="text-sm font-bold text-slate-900 dark:text-white">
               Conversations
             </h2>
-            <button
+            <Button
               type="button"
               onClick={() => setSidebarOpen(false)}
               aria-label="Close threads sidebar"
               className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200 lg:hidden dark:text-slate-400 dark:hover:bg-slate-800"
             >
               <X className="h-4 w-4" />
-            </button>
+            </Button>
           </div>
 
           <div className="p-3">
-            <button
+            <Button
               type="button"
               onClick={createNewThread}
               className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-orange-500 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-orange-500/20 transition-colors hover:bg-orange-600"
             >
               <Plus className="h-4 w-4" />
               <span>New Thread</span>
-            </button>
+            </Button>
           </div>
 
           <div className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
@@ -353,7 +354,7 @@ export function AiChatPage() {
                       : 'border-transparent text-slate-700 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-slate-800/70'
                   }`}
                 >
-                  <button
+                  <Button
                     type="button"
                     onClick={() => {
                       setActiveThreadId(thread.id)
@@ -363,15 +364,15 @@ export function AiChatPage() {
                   >
                     <MessageSquare className="h-4 w-4 shrink-0 opacity-80" />
                     <span className="truncate text-xs font-medium">{thread.title}</span>
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
                     onClick={() => deleteThread(thread.id)}
                     aria-label={`Delete ${thread.title}`}
                     className="cursor-pointer rounded-md p-1 text-slate-400 opacity-0 transition-opacity hover:bg-rose-500/15 hover:text-rose-500 group-hover:opacity-100 focus:opacity-100"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  </Button>
                 </div>
               )
             })}
@@ -380,7 +381,7 @@ export function AiChatPage() {
 
         {/* Mobile backdrop */}
         {sidebarOpen && (
-          <button
+          <Button
             type="button"
             aria-label="Dismiss sidebar"
             onClick={() => setSidebarOpen(false)}
@@ -393,14 +394,14 @@ export function AiChatPage() {
           {/* Chat Header */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-6 dark:border-slate-800 dark:bg-[#111827]">
             <div className="flex items-center gap-3">
-              <button
+              <Button
                 type="button"
                 onClick={() => setSidebarOpen(true)}
                 aria-label="Open threads sidebar"
                 className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-slate-200 text-slate-600 lg:hidden dark:border-slate-700 dark:text-slate-300"
               >
                 <Menu className="h-4 w-4" />
-              </button>
+              </Button>
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-500/15 text-orange-500">
                 <Bot className="h-5 w-5" />
               </span>
@@ -423,7 +424,7 @@ export function AiChatPage() {
           {/* Quick Prompt Pills */}
           <div className="flex flex-wrap gap-2 border-t border-slate-200 bg-white px-4 pt-3 sm:px-6 dark:border-slate-800 dark:bg-[#111827]">
             {SUGGESTED_PROMPTS.map((prompt) => (
-              <button
+              <Button
                 key={prompt}
                 type="button"
                 disabled={isStreaming}
@@ -431,7 +432,7 @@ export function AiChatPage() {
                 className="cursor-pointer rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600 transition-colors hover:border-orange-500/50 hover:text-orange-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700/80 dark:bg-[#0f172a] dark:text-slate-300 dark:hover:border-orange-500/50 dark:hover:text-orange-400"
               >
                 {prompt}
-              </button>
+              </Button>
             ))}
           </div>
 
@@ -449,23 +450,23 @@ export function AiChatPage() {
             />
 
             {isStreaming ? (
-              <button
+              <Button
                 type="button"
                 onClick={stopGenerating}
                 className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-rose-500 px-4 py-3 text-sm font-semibold text-white shadow-sm shadow-rose-500/25 transition-colors hover:bg-rose-600"
               >
                 <Square className="h-3.5 w-3.5 fill-current" />
                 <span className="hidden sm:inline">Stop Generating</span>
-              </button>
+              </Button>
             ) : (
-              <button
+              <Button
                 type="submit"
                 disabled={!input.trim()}
                 className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-orange-500 px-5 py-3 text-sm font-semibold text-white shadow-sm shadow-orange-500/25 transition-colors hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <Send className="h-4 w-4" />
                 <span className="hidden sm:inline">Send</span>
-              </button>
+              </Button>
             )}
           </form>
         </section>

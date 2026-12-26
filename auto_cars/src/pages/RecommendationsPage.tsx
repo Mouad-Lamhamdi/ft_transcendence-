@@ -1,3 +1,4 @@
+import { Button } from '../components/ui/Button'
 import { useEffect, useState } from 'react'
 import { CheckCircle2, RefreshCw, Sparkles } from 'lucide-react'
 import type { CarRecommendation } from '../types'
@@ -44,7 +45,7 @@ export function RecommendationsPage() {
           </p>
         </div>
 
-        <button
+        <Button
           type="button"
           onClick={handleRefresh}
           disabled={isLoading}
@@ -52,7 +53,7 @@ export function RecommendationsPage() {
         >
           <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin text-orange-500' : ''}`} />
           <span>{isLoading ? 'Refreshing…' : 'Refresh Picks'}</span>
-        </button>
+        </Button>
       </div>
 
       {/* Recommendations Grid */}

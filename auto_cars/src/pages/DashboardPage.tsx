@@ -1,3 +1,4 @@
+import { Button } from '../components/ui/Button'
 import { Link, useLocation, useNavigate } from 'react-router'
 import {
   Calendar,
@@ -41,14 +42,14 @@ export function DashboardPage() {
           </p>
         </div>
 
-        <button
+        <Button
           type="button"
           onClick={handleLogout}
           className="inline-flex cursor-pointer items-center gap-2 self-start rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:border-rose-500/40 hover:text-rose-600 sm:self-auto dark:border-slate-700 dark:bg-[#111827] dark:text-slate-200 dark:hover:border-rose-500/40 dark:hover:text-rose-400"
         >
           <LogOut className="h-4 w-4" />
           <span>Sign Out</span>
-        </button>
+        </Button>
       </div>
 
       {/* Just Booked Banner */}
@@ -188,14 +189,14 @@ export function DashboardPage() {
                       <p className="text-xl font-extrabold text-slate-900 dark:text-white">
                         ${booking.totalPrice}
                       </p>
-                      <button
+                      <Button
                         type="button"
                         onClick={() => cancelBooking(booking.id)}
                         className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-500/20 dark:text-rose-400"
                       >
                         <XCircle className="h-3.5 w-3.5" />
                         Cancel
-                      </button>
+                      </Button>
                     </div>
                   </article>
                 ))}

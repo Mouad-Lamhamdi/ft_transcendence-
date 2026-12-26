@@ -1,3 +1,4 @@
+import { Button } from '../ui/Button'
 import { Link } from 'react-router'
 import { AlertTriangle, Bot, ExternalLink, RotateCcw, Sparkles, User } from 'lucide-react'
 import type { ChatMessage as ChatMessageModel } from '../../types'
@@ -93,14 +94,14 @@ export function ChatMessage({ message, onRetry, compact = false }: ChatMessagePr
             </div>
             {message.error.retryPrompt && onRetry && (
               <div>
-                <button
+                <Button
                   type="button"
                   onClick={() => onRetry(message.error!.retryPrompt!)}
                   className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-rose-500 px-3 py-1.5 font-semibold text-white transition-colors hover:bg-rose-600"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   Retry Request
-                </button>
+                </Button>
               </div>
             )}
           </div>

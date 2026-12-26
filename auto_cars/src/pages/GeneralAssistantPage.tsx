@@ -1,3 +1,4 @@
+import { Button } from '../components/ui/Button'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import {
@@ -300,7 +301,7 @@ export function GeneralAssistantPage() {
           <ArrowLeft className="h-4 w-4" />
           Auto Cars
         </Link>
-        <button
+        <Button
           type="button"
           onClick={startNewChat}
           disabled={isStreaming}
@@ -308,7 +309,7 @@ export function GeneralAssistantPage() {
         >
           <MessageSquarePlus className="h-4 w-4" />
           New chat
-        </button>
+        </Button>
       </header>
 
       <section className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4">
@@ -326,7 +327,7 @@ export function GeneralAssistantPage() {
               </p>
               <div className="mt-7 flex max-w-2xl flex-wrap justify-center gap-2">
                 {SUGGESTED_PROMPTS.map((prompt) => (
-                  <button
+                  <Button
                     key={prompt}
                     type="button"
                     onClick={() => void sendPrompt(prompt)}
@@ -334,7 +335,7 @@ export function GeneralAssistantPage() {
                     className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm text-slate-600 transition-colors hover:border-orange-500/50 hover:text-orange-600 disabled:opacity-50 dark:border-slate-700 dark:bg-[#111827] dark:text-slate-300 dark:hover:text-orange-400"
                   >
                     {prompt}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
@@ -402,7 +403,7 @@ export function GeneralAssistantPage() {
               readOnly={isListening}
               className="max-h-40 min-h-11 flex-1 resize-y bg-transparent px-3 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-white dark:placeholder:text-slate-500"
             />
-            <button
+            <Button
               type="button"
               onClick={() => void toggleListening()}
               disabled={isStreaming || isRequestingMic}
@@ -428,25 +429,25 @@ export function GeneralAssistantPage() {
               }`}
             >
               {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-            </button>
+            </Button>
             {isStreaming ? (
-              <button
+              <Button
                 type="button"
                 onClick={stopGenerating}
                 aria-label="Stop generating"
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-500 text-white transition-colors hover:bg-rose-600"
               >
                 <Square className="h-3.5 w-3.5 fill-current" />
-              </button>
+              </Button>
             ) : (
-              <button
+              <Button
                 type="submit"
                 disabled={!input.trim() || isListening}
                 aria-label="Send message"
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-500 text-white transition-colors hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Send className="h-4 w-4" />
-              </button>
+              </Button>
             )}
           </div>
           {isRequestingMic && (

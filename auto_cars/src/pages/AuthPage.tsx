@@ -1,3 +1,4 @@
+import { Button } from '../components/ui/Button'
 import { type FormEvent, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import {
@@ -104,7 +105,7 @@ export function AuthPage() {
 
         {/* Mode Toggle */}
         <div className="mt-6 grid grid-cols-2 rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-[#0b1120]">
-          <button
+          <Button
             type="button"
             onClick={() => switchMode('login')}
             className={`cursor-pointer rounded-lg py-2 text-sm font-semibold transition-colors ${
@@ -114,8 +115,8 @@ export function AuthPage() {
             }`}
           >
             Sign In
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={() => switchMode('signup')}
             className={`cursor-pointer rounded-lg py-2 text-sm font-semibold transition-colors ${
@@ -125,7 +126,7 @@ export function AuthPage() {
             }`}
           >
             Sign Up
-          </button>
+          </Button>
         </div>
 
         {/* Form */}
@@ -238,14 +239,14 @@ export function AuthPage() {
             </p>
           )}
 
-          <button
+          <Button
             type="submit"
             disabled={isSubmitting}
             className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-orange-500 py-3 text-sm font-semibold text-white shadow-lg shadow-orange-500/25 transition-colors hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
             <span>{mode === 'login' ? 'Sign In' : 'Create Account'}</span>
-          </button>
+          </Button>
         </form>
 
         <p className="mt-5 text-center text-xs text-slate-500 dark:text-slate-400">

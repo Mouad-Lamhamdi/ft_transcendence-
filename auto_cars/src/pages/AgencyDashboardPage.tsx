@@ -1,3 +1,4 @@
+import { Button } from '../components/ui/Button'
 import { type FormEvent, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import {
@@ -174,14 +175,14 @@ export function AgencyDashboardPage() {
             <CarFront className="h-4 w-4" />
             Browse &amp; book cars
           </Link>
-          <button
+          <Button
             type="button"
             onClick={handleLogout}
             className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:text-rose-600 dark:border-slate-700 dark:bg-[#111827] dark:text-slate-200"
           >
             <LogOut className="h-4 w-4" />
             Sign Out
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -391,13 +392,13 @@ export function AgencyDashboardPage() {
                 placeholder={'Bluetooth audio\nParking sensors'}
               />
             </label>
-            <button
+            <Button
               type="submit"
               className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-orange-500 py-3 text-sm font-semibold text-white hover:bg-orange-600"
             >
               <Plus className="h-4 w-4" />
               Publish listing
-            </button>
+            </Button>
           </form>
         </section>
 
@@ -460,7 +461,7 @@ export function AgencyDashboardPage() {
                       >
                         View
                       </Link>
-                      <button
+                      <Button
                         type="button"
                         onClick={() => handleRemove(car.id)}
                         aria-label={`Remove ${car.name}`}
@@ -468,7 +469,7 @@ export function AgencyDashboardPage() {
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         Remove
-                      </button>
+                      </Button>
                     </div>
                   </article>
                 ))}
