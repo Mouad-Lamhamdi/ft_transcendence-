@@ -101,19 +101,41 @@ class AuthAndCatalogTests(ApiCase):
     def test_signup_login_and_profile(self):
         url = API + "/auth"
         creds = {"email": "alice@example.com", "password": "sample-password"}
-        for role in ("admin", "unknown"):
+        for role in ("admin", "unknown", "Agency", "agency_owner ", None):
             response = self.client.post(url + "/register", json={
                 **creds, "fullName": "Alice", "role": role,
             })
             self.assertEqual(response.status_code, 422)
         user, headers = self.register("alice")
         self.assertEqual(user["role"], "customer")
-        self.assertEqual(self.register("fleet", role="agency")[0]["role"], "agency")
+        self.assertEqual(self.register("fleet", role="agency")[0]["role"], "agency_owner")
         self.assertEqual(self.client.get(url + "/me").status_code, 401)
         self.assertEqual(self.client.get(url + "/me", headers=headers).json(), user)
         self.assertEqual(self.client.post(url + "/login", json=creds).json()["user"], user)
         creds["password"] = "wrong"
         self.assertEqual(self.client.post(url + "/login", json=creds).status_code, 401)
+
+    def test_dashboard_profiles_match_across_auth_and_user_routes(self):
+        for role, stored in (("customer", "customer"), ("agency_owner", "agency")):
+            with self.subTest(role=role):
+                user, headers = self.register(role, role=role)
+                self.assertIsInstance(user["id"], str)
+                self.assertEqual(user["role"], role)
+                self.assertEqual(user["fullName"], role)
+                self.assertEqual(user["email"], f"{role}@example.com")
+                self.assertIsInstance(user["memberSince"], str)
+                self.assertEqual(user["tier"], "Standard")
+                self.assertIsNone(user["preferredFuel"])
+                with Session(self.engine) as db:
+                    self.assertEqual(db.get(User, int(user["id"])).role, stored)
+                login = self.client.post(API + "/auth/login", json={
+                    "email": user["email"], "password": "sample-password",
+                }).json()
+                self.assertEqual(set(login), {"accessToken", "user"})
+                self.assertEqual(login["user"], user)
+                for path in ("/auth/me", "/users/me"):
+                    self.assertEqual(self.client.get(API + path).status_code, 401)
+                    self.assertEqual(self.client.get(API + path, headers=headers).json(), user)
 
     def test_user_permissions_follow_database_role(self):
         user, headers = self.register("alice")

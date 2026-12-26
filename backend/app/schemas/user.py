@@ -11,7 +11,7 @@ class AuthUser(BaseModel):
     full_name: str
     email: EmailStr
     member_since: str
-    role: str
+    role: Literal["customer", "agency_owner", "admin"]
     preferred_fuel: Literal["Electric", "Hybrid", "Petrol", "Diesel"] | None = None
     tier: Literal["Standard", "Showroom Plus"] = "Standard"
 
