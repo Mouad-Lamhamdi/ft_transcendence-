@@ -5,9 +5,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app import models
 from app.core.config import get_settings
-from app.core.database import Base, engine, get_db
+from app.core.database import engine, get_db
+from app.core.schema import prepare_schema
 from app.routers import agency_router, auth_router, booking_router, user_router, vehicle_router
 
 settings = get_settings()
@@ -15,8 +15,7 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Create PostgreSQL tables for models that do not exist yet
-    Base.metadata.create_all(bind=engine)
+    prepare_schema(engine)
     yield
 
 
