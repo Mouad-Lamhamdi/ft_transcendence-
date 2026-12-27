@@ -1,7 +1,5 @@
 import { createContext, useContext } from 'react'
 import type {
-  Booking,
-  Car,
   LoginPayload,
   RegisterPayload,
   User,
@@ -15,15 +13,10 @@ export interface AppContextValue {
   wsConnected: boolean
   user: User | null
   isAuthenticated: boolean
-  bookings: Booking[]
-  publishedCars: Car[]
+  sessionExpired: boolean
   login: (payload: LoginPayload) => Promise<User>
   register: (payload: RegisterPayload) => Promise<User>
   logout: () => void
-  addBooking: (booking: Omit<Booking, 'id' | 'status' | 'createdAt'>) => Booking
-  cancelBooking: (bookingId: string) => void
-  publishCar: (car: Omit<Car, 'id' | 'ownerId'>, ownerId: string) => void
-  removePublishedCar: (carId: string, ownerId: string) => void
 }
 
 export const AppContext = createContext<AppContextValue | null>(null)

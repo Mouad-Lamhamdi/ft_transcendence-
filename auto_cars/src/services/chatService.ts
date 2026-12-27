@@ -1,5 +1,5 @@
 import type { RagCitation, StreamCallbacks } from '../types'
-import { API_BASE_URL, TOKEN_STORAGE_KEY } from './api'
+import { API_BASE_URL, ApiError, TOKEN_STORAGE_KEY } from './api'
 import { readServerSentEvents } from './sseService'
 
 function parseEventData(data: string): unknown {
@@ -39,7 +39,8 @@ function getCitations(payload: unknown): RagCitation[] {
 
   return entries.map((entry, index) => {
     const source = getRecord(entry)
-    const carId = source.carId ?? source.car_id ?? source.id
+    const isCar = source.source !== 'knowledge'
+    const carId = isCar ? (source.carId ?? source.car_id ?? source.id) : null
     const title = source.title ?? source.name ?? source.car_name
     const snippet =
       source.snippet ?? source.content ?? source.text ?? source.description
@@ -103,7 +104,7 @@ export async function streamChatReply(
       return
     }
     callbacks.onError?.(
-      0,
+      error instanceof ApiError ? error.status : 0,
       error instanceof Error ? error.message : 'The AI request failed.',
     )
   }

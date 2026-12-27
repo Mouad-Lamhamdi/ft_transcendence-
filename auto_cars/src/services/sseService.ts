@@ -1,3 +1,5 @@
+import { ApiError, expireSession, readErrorDetail, SESSION_EXPIRED_MESSAGE } from './api'
+
 export interface ServerSentEvent {
   event: string
   data: string
@@ -8,8 +10,12 @@ export async function readServerSentEvents(
   onEvent: (event: ServerSentEvent) => void,
 ): Promise<void> {
   if (!response.ok) {
-    const details = await response.text()
-    throw new Error(details || `Request failed (${response.status}).`)
+    if (response.status === 401) {
+      expireSession()
+      throw new ApiError(401, SESSION_EXPIRED_MESSAGE)
+    }
+    const detail = readErrorDetail(await response.json().catch(() => null))
+    throw new ApiError(response.status, detail ?? `Request failed (${response.status}).`)
   }
   if (!response.body) {
     throw new Error('The response did not include a readable stream.')

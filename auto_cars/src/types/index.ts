@@ -1,3 +1,4 @@
+export type * from './agency'
 export type * from './car'
 export type * from './chat'
 export type * from './recommendation'

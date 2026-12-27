@@ -1,5 +1,6 @@
-import { type FormEvent, useMemo, useState } from 'react'
+import { type FormEvent, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import axios from 'axios'
 import {
   Calendar,
   CarFront,
@@ -9,7 +10,18 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react'
-import type { Car, FuelType, TransmissionType } from '../types'
+import type { Agency, Booking, FleetCar, FuelType, TransmissionType } from '../types'
+import { CarImage } from '../components/ui/CarImage'
+import {
+  createAgency,
+  createAgencyCar,
+  deleteAgencyCar,
+  fetchAgencyBookings,
+  fetchAgencyCars,
+  fetchMyAgency,
+  setCarAvailability,
+} from '../services/agencyService'
+import { getApiErrorMessage } from '../services/api'
 import { useApp } from '../context/appContext'
 
 interface CarFormState {
@@ -23,7 +35,7 @@ interface CarFormState {
   seats: string
   horsepower: string
   rangeOrConsumption: string
-  location: string
+  city: string
   image: string
   description: string
   features: string
@@ -40,7 +52,7 @@ const INITIAL_FORM: CarFormState = {
   seats: '5',
   horsepower: '',
   rangeOrConsumption: '',
-  location: '',
+  city: 'Casablanca',
   image: '',
   description: '',
   features: '',
@@ -48,25 +60,79 @@ const INITIAL_FORM: CarFormState = {
 
 const inputClassName =
   'mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 focus:border-orange-500 focus:outline-none dark:border-slate-700 dark:bg-[#0b1120] dark:text-white'
+// The same cities the AI chat can filter on.
+const CITIES = ['Casablanca', 'Rabat', 'Marrakech', 'Tangier', 'Agadir', 'Fes']
 const MAX_VEHICLE_YEAR = new Date().getFullYear() + 1
 
 export function AgencyDashboardPage() {
-  const { user, bookings, publishedCars, publishCar, removePublishedCar, logout } =
-    useApp()
+  const { user, logout } = useApp()
   const navigate = useNavigate()
   const [form, setForm] = useState(INITIAL_FORM)
   const [formError, setFormError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
-  const ownedCars = useMemo(
-    () => publishedCars.filter((car) => car.ownerId === user?.id),
-    [publishedCars, user?.id],
-  )
-  const ownedCarIds = useMemo(
-    () => new Set(ownedCars.map((car) => car.id)),
-    [ownedCars],
-  )
-  const carBookings = bookings.filter((booking) => ownedCarIds.has(booking.carId))
+  const [agency, setAgency] = useState<Agency | null>(null)
+  const [agencyForm, setAgencyForm] = useState({ name: '', city: 'Casablanca' })
+  const [cars, setCars] = useState<FleetCar[]>([])
+  const [bookings, setBookings] = useState<Booking[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [isSaving, setIsSaving] = useState(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+
+    const load = async () => {
+      try {
+        const myAgency = await fetchMyAgency(signal)
+        if (myAgency) {
+          const [myCars, myBookings] = await Promise.all([
+            fetchAgencyCars(myAgency.id, signal),
+            fetchAgencyBookings(myAgency.id, signal),
+          ])
+          setCars(myCars)
+          setBookings(myBookings)
+          setForm((previous) => ({ ...previous, city: myAgency.city }))
+        }
+        setAgency(myAgency)
+      } catch (error) {
+        if (!signal.aborted) {
+          setFormError(getApiErrorMessage(error, 'Could not load your agency.'))
+        }
+      } finally {
+        if (!signal.aborted) setIsLoading(false)
+      }
+    }
+
+    void load()
+    return () => controller.abort()
+  }, [])
+
+  const activeBookings = bookings.filter((booking) => booking.status !== 'Cancelled')
+
+  // Every change follows the same steps: clear the messages, call the API, show the result.
+  const save = async (action: () => Promise<string>) => {
+    setFormError(null)
+    setNotice(null)
+    setIsSaving(true)
+    try {
+      setNotice(await action())
+    } catch (error) {
+      setFormError(getApiErrorMessage(error, 'Could not save this change.'))
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const handleCreateAgency = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    void save(async () => {
+      const created = await createAgency(agencyForm)
+      setAgency(created)
+      setForm((previous) => ({ ...previous, city: created.city }))
+      return `${created.name} is ready. You can publish your first car.`
+    })
+  }
 
   const handleLogout = () => {
     logout()
@@ -77,11 +143,11 @@ export function AgencyDashboardPage() {
     event.preventDefault()
     setFormError(null)
     setNotice(null)
-    if (!user) return
+    if (!agency) return
 
     const make = form.make.trim()
     const model = form.model.trim()
-    if (!make || !model || !form.location.trim() || !form.description.trim()) {
+    if (!make || !model || !form.description.trim()) {
       setFormError('Complete all required vehicle details before publishing.')
       return
     }
@@ -105,51 +171,58 @@ export function AgencyDashboardPage() {
       return
     }
 
-    const name = `${make} ${model}`
-    const car: Omit<Car, 'id' | 'ownerId'> = {
-      make,
-      model,
-      name,
-      category: form.category.trim() || 'Agency Listing',
-      year,
-      pricePerDay,
-      fuel: form.fuel,
-      transmission: form.transmission,
-      seats,
-      horsepower,
-      rangeOrConsumption: form.rangeOrConsumption.trim() || 'Not specified',
-      location: form.location.trim(),
-      rating: 5,
-      reviewCount: 0,
-      status: 'Available',
-      image: form.image.trim(),
-      description: form.description.trim(),
-      features: form.features
-        .split('\n')
-        .map((feature) => feature.trim())
-        .filter(Boolean),
-      featured: false,
-    }
-
-    try {
-      publishCar(car, user.id)
-      setForm(INITIAL_FORM)
-      setNotice(`${name} is now published in the showroom catalog.`)
-    } catch {
-      setFormError('Could not save the listing. Check browser storage and try again.')
-    }
+    void save(async () => {
+      const car = await createAgencyCar(agency.id, {
+        title: `${make} ${model}`,
+        make,
+        model,
+        category: form.category.trim() || 'Agency Listing',
+        year,
+        pricePerDay,
+        fuel: form.fuel,
+        transmission: form.transmission,
+        seats,
+        horsepower,
+        rangeOrConsumption: form.rangeOrConsumption.trim() || null,
+        city: form.city,
+        imageUrl: form.image.trim() || null,
+        description: form.description.trim(),
+        features: form.features
+          .split('\n')
+          .map((feature) => feature.trim())
+          .filter(Boolean),
+      })
+      setCars((previous) => [...previous, car])
+      setForm({ ...INITIAL_FORM, city: agency.city })
+      return `${car.title} is now published in the showroom catalog.`
+    })
   }
 
-  const handleRemove = (carId: string) => {
-    if (!user) return
-    setFormError(null)
-    setNotice(null)
-    try {
-      removePublishedCar(carId, user.id)
-      setNotice('The listing has been removed from the showroom catalog.')
-    } catch {
-      setFormError('Could not remove the listing. Check browser storage and try again.')
-    }
+  const handleAvailability = (car: FleetCar) => {
+    if (!agency) return
+    void save(async () => {
+      const updated = await setCarAvailability(agency.id, car.id, !car.isAvailable)
+      setCars((previous) => previous.map((item) => (item.id === car.id ? updated : item)))
+      return `${car.title} is now ${updated.isAvailable ? 'available' : 'marked as rented'}.`
+    })
+  }
+
+  const handleRemove = (car: FleetCar) => {
+    if (!agency) return
+    void save(async () => {
+      try {
+        await deleteAgencyCar(agency.id, car.id)
+      } catch (error) {
+        if (axios.isAxiosError(error) && error.response?.status === 409) {
+          throw new Error('This car has bookings, so it cannot be removed. Mark it as rented instead.', {
+            cause: error,
+          })
+        }
+        throw error
+      }
+      setCars((previous) => previous.filter((item) => item.id !== car.id))
+      return `${car.title} has been removed from the showroom catalog.`
+    })
   }
 
   return (
@@ -163,7 +236,7 @@ export function AgencyDashboardPage() {
             Welcome, {user?.fullName}
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Publish your fleet, remove listings, and review reservations.
+            {agency ? `${agency.name} · ${agency.city}` : 'Publish your fleet and review reservations.'}
           </p>
         </div>
         <div className="flex gap-2">
@@ -198,6 +271,54 @@ export function AgencyDashboardPage() {
         </div>
       )}
 
+      {isLoading ? (
+        <p className="mt-8 text-sm text-slate-500 dark:text-slate-400">Loading your agency…</p>
+      ) : !agency ? (
+        <section className="mt-8 max-w-md rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800/90 dark:bg-[#111827]">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+            Create your agency
+          </h2>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            You need an agency before you can publish cars.
+          </p>
+          <form onSubmit={handleCreateAgency} className="mt-5 space-y-3">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Agency name *
+              <input
+                required
+                maxLength={150}
+                value={agencyForm.name}
+                onChange={(event) =>
+                  setAgencyForm({ ...agencyForm, name: event.target.value })
+                }
+                className={inputClassName}
+                placeholder="Atlas Rentals"
+              />
+            </label>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              City *
+              <select
+                value={agencyForm.city}
+                onChange={(event) =>
+                  setAgencyForm({ ...agencyForm, city: event.target.value })
+                }
+                className={inputClassName}
+              >
+                {CITIES.map((city) => (
+                  <option key={city}>{city}</option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="submit"
+              disabled={isSaving}
+              className="w-full cursor-pointer rounded-xl bg-orange-500 py-3 text-sm font-semibold text-white hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              Create agency
+            </button>
+          </form>
+        </section>
+      ) : (
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-5">
         <section className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800/90 dark:bg-[#111827] lg:col-span-2">
           <div className="flex items-center gap-3">
@@ -277,16 +398,16 @@ export function AgencyDashboardPage() {
                 />
               </label>
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Location *
-                <input
-                  required
-                  value={form.location}
-                  onChange={(event) =>
-                    setForm({ ...form, location: event.target.value })
-                  }
+                City *
+                <select
+                  value={form.city}
+                  onChange={(event) => setForm({ ...form, city: event.target.value })}
                   className={inputClassName}
-                  placeholder="Casablanca"
-                />
+                >
+                  {CITIES.map((city) => (
+                    <option key={city}>{city}</option>
+                  ))}
+                </select>
               </label>
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -359,10 +480,9 @@ export function AgencyDashboardPage() {
               </label>
             </div>
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Image URL *
+              Image URL
               <input
                 type="url"
-                required
                 value={form.image}
                 onChange={(event) => setForm({ ...form, image: event.target.value })}
                 className={inputClassName}
@@ -393,7 +513,8 @@ export function AgencyDashboardPage() {
             </label>
             <button
               type="submit"
-              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-orange-500 py-3 text-sm font-semibold text-white hover:bg-orange-600"
+              disabled={isSaving}
+              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-orange-500 py-3 text-sm font-semibold text-white hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Plus className="h-4 w-4" />
               Publish listing
@@ -409,7 +530,7 @@ export function AgencyDashboardPage() {
                   Your listings
                 </h2>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  {ownedCars.length} published {ownedCars.length === 1 ? 'car' : 'cars'}
+                  {cars.length} published {cars.length === 1 ? 'car' : 'cars'}
                 </p>
               </div>
               <Link
@@ -419,7 +540,7 @@ export function AgencyDashboardPage() {
                 View catalog
               </Link>
             </div>
-            {ownedCars.length === 0 ? (
+            {cars.length === 0 ? (
               <div className="mt-5 rounded-xl border border-dashed border-slate-300 px-5 py-10 text-center dark:border-slate-700">
                 <CarFront className="mx-auto h-9 w-9 text-slate-400" />
                 <p className="mt-3 text-sm font-semibold text-slate-800 dark:text-slate-200">
@@ -431,23 +552,23 @@ export function AgencyDashboardPage() {
               </div>
             ) : (
               <div className="mt-5 space-y-3">
-                {ownedCars.map((car) => (
+                {cars.map((car) => (
                   <article
                     key={car.id}
                     className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center dark:border-slate-800 dark:bg-[#0f172a]"
                   >
-                    <img
-                      src={car.image}
-                      alt={car.name}
-                      className="h-24 w-full rounded-lg object-cover sm:w-32"
+                    <CarImage
+                      src={car.imageUrl}
+                      alt={car.title}
+                      className="h-24 w-full shrink-0 rounded-lg sm:w-32"
                     />
                     <div className="min-w-0 flex-1">
                       <p className="font-bold text-slate-900 dark:text-white">
-                        {car.name}
+                        {car.title}
                       </p>
                       <p className="mt-1 inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
                         <MapPin className="h-3.5 w-3.5" />
-                        {car.location}
+                        {car.pickupLocation ?? car.city}
                       </p>
                       <p className="mt-1 text-sm font-semibold text-orange-500">
                         ${car.pricePerDay}/day
@@ -455,15 +576,24 @@ export function AgencyDashboardPage() {
                     </div>
                     <div className="flex gap-2">
                       <Link
-                        to={`/cars/${car.id}`}
+                        to={`/cars/${car.carId}`}
                         className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
                       >
                         View
                       </Link>
                       <button
                         type="button"
-                        onClick={() => handleRemove(car.id)}
-                        aria-label={`Remove ${car.name}`}
+                        disabled={isSaving}
+                        onClick={() => handleAvailability(car)}
+                        className="cursor-pointer rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200"
+                      >
+                        {car.isAvailable ? 'Mark rented' : 'Mark available'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isSaving}
+                        onClick={() => handleRemove(car)}
+                        aria-label={`Remove ${car.title}`}
                         className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-500/20 dark:text-rose-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -484,25 +614,25 @@ export function AgencyDashboardPage() {
                   Reservations for your cars
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {carBookings.length} {carBookings.length === 1 ? 'booking' : 'bookings'}
+                  {activeBookings.length} {activeBookings.length === 1 ? 'booking' : 'bookings'}
                 </p>
               </div>
             </div>
-            {carBookings.length === 0 ? (
+            {activeBookings.length === 0 ? (
               <p className="mt-5 rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500 dark:bg-[#0f172a] dark:text-slate-400">
                 No bookings for your listings yet.
               </p>
             ) : (
               <div className="mt-5 space-y-3">
-                {carBookings.map((booking) => (
+                {activeBookings.map((booking) => (
                   <article
                     key={booking.id}
                     className="flex items-center gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-[#0f172a]"
                   >
-                    <img
+                    <CarImage
                       src={booking.carImage}
                       alt={booking.carName}
-                      className="h-16 w-20 rounded-lg object-cover"
+                      className="h-16 w-20 shrink-0 rounded-lg"
                     />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
@@ -523,6 +653,7 @@ export function AgencyDashboardPage() {
           </section>
         </div>
       </div>
+      )}
     </div>
   )
 }

@@ -58,6 +58,8 @@ class ApiCase(unittest.TestCase):
                 yield db
 
         self.enterContext(patch.dict(app.dependency_overrides, {get_db: test_db}))
+        # The background task opens its own session on the live database.
+        self.enterContext(patch("app.routers.agency_router.ingest_vehicle"))
         # Skip the application lifespan, which targets the configured app database.
         self.client = TestClient(app)
         self.addCleanup(self.client.close)

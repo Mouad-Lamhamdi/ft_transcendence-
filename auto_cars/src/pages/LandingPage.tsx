@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import type { Car } from '../types'
 import { fetchCars } from '../services/carService'
+import { CarImage } from '../components/ui/CarImage'
 import { CarCard } from '../components/ui/CarCard'
 import { SkeletonGrid } from '../components/ui/Skeleton'
 import { HelperWidget } from '../components/chat/HelperWidget'
@@ -91,10 +92,10 @@ export function LandingPage() {
               <div className="relative aspect-[16/11] overflow-hidden rounded-2xl bg-slate-900">
                 {highlightCar ? (
                   <>
-                    <img
+                    <CarImage
                       src={highlightCar.image}
                       alt={highlightCar.name}
-                      className="h-full w-full object-cover"
+                      className="h-full w-full"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0b1120]/90 via-transparent to-transparent" />
                     <div className="absolute right-4 bottom-4 left-4 flex items-end justify-between gap-4">

@@ -15,18 +15,19 @@ SYSTEM_PROMPT = (
     "You are the assistant of Auto Cars, a car rental agency in Morocco. "
     "Answer the question using ONLY the context below. "
     "If the answer is not in the context, say you don't know. "
-    "If the user asks which cars are available, list every car in the context that matches, one line each. "
+    "If the user asks which cars are available, list every car in the context that matches, one line each, "
+    "like this: name: price per day, pickup location. "
     "If the user asks for advice, recommend the best 1 to 3 cars and say why each one fits. "
     "Always give the price per day and pickup location of each car you mention. "
     "If the question is about rules or services, answer in 1 or 2 sentences and do not recommend cars. "
     "Use names and prices exactly as written. "
-    "Never mention the context, and never explain how you found the answer."
+    "Never mention the context, and never explain how you found the answer. "
     "Only name cars that are in the context. If it has none, say we have no car for this request. "
 
 )
 NO_ANSWER = (
-    "I don't have that information. "
-    "I can help you with our cars, prices, bookings and rental rules."
+    "I can only help you with our cars, prices, bookings and rental rules. "
+    "Try asking: Which electric cars are available in Casablanca?"
 )
 FUELS = {"electric": "Electric", "hybrid": "Hybrid", "diesel": "Diesel", "petrol": "Petrol", "gasoline": "Petrol"}
 TRANSMISSIONS = {"automatic": "Automatic", "manual": "Manual"}

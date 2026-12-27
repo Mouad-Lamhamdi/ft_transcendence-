@@ -1,16 +1,13 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
-import type { Booking, Car, LoginPayload, RegisterPayload, User } from '../types'
-import { THEME_STORAGE_KEY } from '../services/api'
+import type { LoginPayload, RegisterPayload, User } from '../types'
+import { SESSION_EXPIRED_EVENT, THEME_STORAGE_KEY } from '../services/api'
 import {
   clearAuthSession,
   getStoredUser,
-  loadStoredBookings,
   loginRequest,
   registerRequest,
   saveAuthSession,
-  saveStoredBookings,
 } from '../services/authService'
-import { loadPublishedCars, savePublishedCars } from '../services/carService'
 import { AppContext, type ThemeMode } from './appContext'
 
 function getInitialTheme(): ThemeMode {
@@ -25,8 +22,7 @@ function getInitialTheme(): ThemeMode {
 export function AppProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme)
   const [user, setUser] = useState<User | null>(() => getStoredUser())
-  const [bookings, setBookings] = useState<Booking[]>(() => loadStoredBookings())
-  const [publishedCars, setPublishedCars] = useState<Car[]>(() => loadPublishedCars())
+  const [sessionExpired, setSessionExpired] = useState(false)
   const [wsConnected, setWsConnected] = useState<boolean>(true)
 
   // Keep <html> dark/light class synced for Tailwind v4 @custom-variant dark
@@ -66,6 +62,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  useEffect(() => {
+    const handleSessionExpired = () => {
+      setUser(null)
+      setSessionExpired(true)
+    }
+    window.addEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired)
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired)
+  }, [])
+
   const toggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
   }, [])
@@ -74,6 +79,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const response = await loginRequest(payload)
     saveAuthSession(response)
     setUser(response.user)
+    setSessionExpired(false)
     return response.user
   }, [])
 
@@ -81,66 +87,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const response = await registerRequest(payload)
     saveAuthSession(response)
     setUser(response.user)
+    setSessionExpired(false)
     return response.user
   }, [])
 
   const logout = useCallback(() => {
     clearAuthSession()
     setUser(null)
+    setSessionExpired(false)
   }, [])
-
-  const addBooking = useCallback(
-    (input: Omit<Booking, 'id' | 'status' | 'createdAt'>): Booking => {
-      const booking: Booking = {
-        ...input,
-        id: `bk-${Date.now().toString(36)}`,
-        status: 'Confirmed',
-        createdAt: new Date().toISOString(),
-      }
-      setBookings((prev) => {
-        const next = [booking, ...prev]
-        saveStoredBookings(next)
-        return next
-      })
-      return booking
-    },
-    [],
-  )
-
-  const cancelBooking = useCallback((bookingId: string) => {
-    setBookings((prev) => {
-      const next = prev.map((item) =>
-        item.id === bookingId ? { ...item, status: 'Cancelled' as const } : item,
-      )
-      saveStoredBookings(next)
-      return next
-    })
-  }, [])
-
-  const publishCar = useCallback(
-    (car: Omit<Car, 'id' | 'ownerId'>, ownerId: string) => {
-      const publishedCar: Car = {
-        ...car,
-        id: `agency-${Date.now().toString(36)}`,
-        ownerId,
-      }
-      const next = [publishedCar, ...publishedCars]
-      savePublishedCars(next)
-      setPublishedCars(next)
-    },
-    [publishedCars],
-  )
-
-  const removePublishedCar = useCallback(
-    (carId: string, ownerId: string) => {
-      const next = publishedCars.filter(
-        (car) => car.id !== carId || car.ownerId !== ownerId,
-      )
-      savePublishedCars(next)
-      setPublishedCars(next)
-    },
-    [publishedCars],
-  )
 
   const value = useMemo(
     () => ({
@@ -149,30 +104,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
       wsConnected,
       user,
       isAuthenticated: Boolean(user),
-      bookings,
-      publishedCars,
+      sessionExpired,
       login,
       register,
       logout,
-      addBooking,
-      cancelBooking,
-      publishCar,
-      removePublishedCar,
     }),
     [
       theme,
       toggleTheme,
       wsConnected,
       user,
-      bookings,
-      publishedCars,
+      sessionExpired,
       login,
       register,
       logout,
-      addBooking,
-      cancelBooking,
-      publishCar,
-      removePublishedCar,
     ],
   )
 

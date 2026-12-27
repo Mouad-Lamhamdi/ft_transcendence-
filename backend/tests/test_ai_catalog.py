@@ -1,10 +1,12 @@
+import asyncio
 from unittest.mock import patch
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.ai.llm_client import LLMError
-from app.models import Vehicle
+from app.models import AIDocument, Vehicle
+from app.scripts import ingest
 from app.scripts.ingest import vehicle_to_text
 from app.services import rate_limit
 from test_api import API, ApiCase
@@ -31,6 +33,23 @@ class CatalogIntegrationTests(ApiCase):
             vehicle = db.scalar(select(Vehicle))
             self.assertIn("41.25 $ per day, pickup in Rabat", vehicle_to_text(vehicle))
             self.assertEqual(db.scalar(select(Vehicle.catalog_id)), self.car_id)
+
+    def test_edited_car_replaces_its_ai_document(self):
+        with Session(self.engine) as db:
+            vehicle_id = db.scalar(select(Vehicle.id))
+        with (patch.object(ingest, "SessionLocal", sessionmaker(self.engine)),
+              patch.object(ingest, "embed", return_value=[[0.1] * 384]) as embed):
+            asyncio.run(ingest.ingest_vehicle(vehicle_id))
+            with Session(self.engine) as db:
+                db.get(Vehicle, vehicle_id).daily_price = 99
+                db.commit()
+            asyncio.run(ingest.ingest_vehicle(vehicle_id))
+            embed.side_effect = LLMError("offline")
+            asyncio.run(ingest.ingest_vehicle(vehicle_id))
+        with Session(self.engine) as db:
+            document = db.scalars(select(AIDocument)).one()
+            self.assertEqual(document.source_id, self.car_id)
+            self.assertIn("99.00 $ per day", document.content)
 
     def test_review_moderation_and_visibility(self):
         url = f"{API}/cars/{self.car_id}/reviews"

@@ -2,14 +2,28 @@ import axios from 'axios'
 
 export const TOKEN_STORAGE_KEY = 'auto_cars_jwt_token'
 export const USER_STORAGE_KEY = 'auto_cars_user'
-export const BOOKINGS_STORAGE_KEY = 'auto_cars_bookings'
-export const PUBLISHED_CARS_STORAGE_KEY = 'auto_cars_published_cars'
 export const THEME_STORAGE_KEY = 'auto_cars_theme'
 
 export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL?.trim() || 'http://localhost:8000/api/v1'
 
-export const USE_LIVE_API = Boolean(import.meta.env.VITE_API_BASE_URL?.trim())
+export const SESSION_EXPIRED_EVENT = 'auto_cars_session_expired'
+export const SESSION_EXPIRED_MESSAGE = 'Your session has expired. Please sign in again.'
+
+export class ApiError extends Error {
+  status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+export function expireSession(): void {
+  localStorage.removeItem(TOKEN_STORAGE_KEY)
+  localStorage.removeItem(USER_STORAGE_KEY)
+  window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
+}
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
@@ -30,13 +44,28 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error: unknown) => {
-    if (axios.isAxiosError(error) && error.response?.status === 401) {
-      localStorage.removeItem(TOKEN_STORAGE_KEY)
-      localStorage.removeItem(USER_STORAGE_KEY)
+    const isLogin = axios.isAxiosError(error) && error.config?.url === '/auth/login'
+    if (axios.isAxiosError(error) && error.response?.status === 401 && !isLogin) {
+      expireSession()
+      return Promise.reject(new ApiError(401, SESSION_EXPIRED_MESSAGE))
     }
     return Promise.reject(error)
   },
 )
+
+/** FastAPI sends `detail` as text, or as a list for validation errors. */
+export function readErrorDetail(data: unknown): string | null {
+  if (!data || typeof data !== 'object') return null
+  const { detail } = data as { detail?: unknown }
+  if (typeof detail === 'string' && detail.trim()) return detail
+  if (Array.isArray(detail)) {
+    const messages = detail
+      .map((item: { msg?: unknown }) => item?.msg)
+      .filter((message) => typeof message === 'string')
+    if (messages.length) return messages.join('. ')
+  }
+  return null
+}
 
 export function getApiErrorMessage(error: unknown, fallback: string): string {
   if (axios.isAxiosError(error)) {
@@ -47,32 +76,9 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
     if (typeof responseData === 'string' && responseData.trim()) {
       return responseData
     }
-    if (responseData && typeof responseData === 'object') {
-      const details = responseData as Record<string, unknown>
-      const message = details.detail ?? details.message ?? details.error
-      if (typeof message === 'string' && message.trim()) return message
-    }
+    const detail = readErrorDetail(responseData)
+    if (detail) return detail
     if (error.message) return error.message
   }
   return error instanceof Error && error.message ? error.message : fallback
-}
-
-export function delay(ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) {
-      reject(new DOMException('Aborted', 'AbortError'))
-      return
-    }
-    const timer = window.setTimeout(() => {
-      resolve()
-    }, ms)
-    signal?.addEventListener(
-      'abort',
-      () => {
-        window.clearTimeout(timer)
-        reject(new DOMException('Aborted', 'AbortError'))
-      },
-      { once: true },
-    )
-  })
 }

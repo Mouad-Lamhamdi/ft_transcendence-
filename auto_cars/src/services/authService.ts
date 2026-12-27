@@ -1,13 +1,11 @@
 import type {
   AuthResponse,
-  Booking,
   LoginPayload,
   RegisterPayload,
   User,
 } from '../types'
 import {
   api,
-  BOOKINGS_STORAGE_KEY,
   TOKEN_STORAGE_KEY,
   USER_STORAGE_KEY,
 } from './api'
@@ -139,19 +137,4 @@ export async function registerRequest(
     clearAuthSession()
     throw error
   }
-}
-
-export function loadStoredBookings(): Booking[] {
-  try {
-    const raw = localStorage.getItem(BOOKINGS_STORAGE_KEY)
-    if (!raw) return []
-    const parsed = JSON.parse(raw) as Booking[]
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    return []
-  }
-}
-
-export function saveStoredBookings(bookings: Booking[]): void {
-  localStorage.setItem(BOOKINGS_STORAGE_KEY, JSON.stringify(bookings))
 }

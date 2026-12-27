@@ -1,7 +1,8 @@
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { Calendar, CarFront, Fuel, Gauge, Star } from 'lucide-react'
+import { Calendar, Fuel, Gauge, Star } from 'lucide-react'
 import type { Car } from '../../types'
+import { CarImage } from './CarImage'
 
 interface CarCardProps {
   car: Car
@@ -10,29 +11,17 @@ interface CarCardProps {
 }
 
 export function CarCard({ car, topSlot, bottomSlot }: CarCardProps) {
-  const [imgError, setImgError] = useState(false)
   const isAvailable = car.status === 'Available'
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-xl hover:shadow-slate-950/10 dark:border-slate-800/90 dark:bg-[#111827] dark:hover:border-slate-700 dark:hover:shadow-black/40">
       {/* 16:10 Media Header */}
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-200 dark:bg-slate-800">
-        {imgError ? (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-800 to-slate-950 text-slate-400">
-            <CarFront className="h-12 w-12 text-orange-500/70" />
-            <span className="text-xs font-medium tracking-wide text-slate-300">
-              {car.make} {car.model}
-            </span>
-          </div>
-        ) : (
-          <img
-            src={car.image}
-            alt={car.name}
-            loading="lazy"
-            onError={() => setImgError(true)}
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-          />
-        )}
+        <CarImage
+          src={car.image}
+          alt={car.name}
+          className="h-full w-full transition-transform duration-500 group-hover:scale-105"
+        />
 
         {/* Top-left optional slot (e.g., match score on Recommendations) */}
         {topSlot && <div className="absolute top-3 left-3">{topSlot}</div>}
