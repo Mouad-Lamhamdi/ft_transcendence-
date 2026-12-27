@@ -31,12 +31,15 @@ def check_for_error(status_code: int, body: dict) -> None:
     if "error" in body:
         raise LLMError(f"Ollama error: {body['error']}")
 
-def build_payload(prompt: str, system: str | None = None) -> dict:
+def build_payload(prompt: str | list[dict], system: str | None = None) -> dict:
     """The JSON body Ollama expects."""
     messages = []
     if system:
         messages.append({"role": "system", "content": system})
-    messages.append({"role": "user", "content": prompt})
+    if isinstance(prompt, list):
+        messages.extend(prompt)
+    else:
+        messages.append({"role": "user", "content": prompt})
 
     return {
         "model": settings.OLLAMA_MODEL,
@@ -45,7 +48,7 @@ def build_payload(prompt: str, system: str | None = None) -> dict:
     }
 
 
-async def stream_chat(prompt: str, usage: dict | None = None, system: str | None = None) -> AsyncIterator[str]:
+async def stream_chat(prompt: str | list[dict], usage: dict | None = None, system: str | None = None) -> AsyncIterator[str]:
     """Send a prompt and yield the answer piece by piece."""
     payload = build_payload(prompt, system)
 

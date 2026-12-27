@@ -21,6 +21,7 @@ def user_profile(user: User) -> AuthUser:
         full_name=user.full_name or user.username,
         email=user.email,
         member_since=str(user.created_at.year),
+        role="agency_owner" if user.role == "agency" else user.role,
     )
 
 
@@ -38,7 +39,9 @@ def register(payload: RegisterRequest, db: Session) -> AuthResponse:
         email=payload.email,
         password=payload.password.get_secret_value(),
     )
-    return _session(create_user(account, db))
+    # Keep one stored role for both spellings so existing guards and seeds agree.
+    role = "agency" if payload.role == "agency_owner" else payload.role
+    return _session(create_user(account, db, role=role))
 
 
 def login(payload: LoginRequest, db: Session) -> AuthResponse:

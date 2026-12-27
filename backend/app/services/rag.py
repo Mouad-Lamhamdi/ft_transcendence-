@@ -73,7 +73,7 @@ async def retrieve(db: Session, question: str) -> list[tuple[AIDocument, float]]
     conditions = extract_conditions(question)
     cars = (
         select(AIDocument)
-        .join(Vehicle, Vehicle.slug == AIDocument.source_id)
+        .join(Vehicle, Vehicle.catalog_id == AIDocument.source_id)
         .where(AIDocument.source == "vehicle", *conditions)
     )
     knowledge = select(AIDocument).where(AIDocument.source == "knowledge")

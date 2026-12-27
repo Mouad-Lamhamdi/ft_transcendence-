@@ -3,8 +3,7 @@
 Run it inside the API container:
     docker exec location-auto-api python -m app.scripts.seed
 
-It is safe to run several times: rows that already exist (same email,
-agency name or vehicle slug) are updated instead of duplicated.
+Repeat runs refresh demo data. Ownership collisions abort the transaction.
 """
 
 from sqlalchemy import select
@@ -310,6 +309,8 @@ def get_or_create_owner(db, agency: dict) -> User:
         )
         db.add(owner)
         db.flush()  # gives the owner an id before we use it below
+    elif owner.hashed_password != NO_LOGIN or owner.role != "agency":
+        raise ValueError(f"Demo owner email belongs to another account: {email}")
     return owner
 
 
@@ -321,6 +322,8 @@ def seed_agencies(db) -> dict[str, Agency]:
         if agency is None:
             agency = Agency(name=data["name"], city=data["city"], owner_id=owner.id)
             db.add(agency)
+        elif agency.owner_id != owner.id:
+            raise ValueError(f"Agency belongs to another owner: {agency.name}")
         agency.description = data["description"]
         agencies_by_city[data["city"]] = agency
     db.flush()
@@ -335,6 +338,8 @@ def seed_vehicles(db, agencies_by_city: dict[str, Agency]) -> tuple[int, int]:
             vehicle = Vehicle(slug=data["slug"])
             db.add(vehicle)
             created += 1
+        elif vehicle.agency_id != agencies_by_city[data["city"]].id:
+            raise ValueError(f"Vehicle belongs to another agency: {vehicle.slug}")
         else:
             updated += 1
 

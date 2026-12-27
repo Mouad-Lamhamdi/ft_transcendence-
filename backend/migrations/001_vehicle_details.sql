@@ -1,5 +1,6 @@
 -- Upgrade existing PostgreSQL tables before running python -m app.scripts.seed.
 -- New databases receive these columns from the Vehicle model at startup.
+BEGIN;
 ALTER TABLE vehicles
     ADD COLUMN IF NOT EXISTS slug VARCHAR(100),
     ADD COLUMN IF NOT EXISTS make VARCHAR(50),
@@ -20,3 +21,4 @@ ALTER TABLE vehicles
 
 CREATE UNIQUE INDEX IF NOT EXISTS ix_vehicles_slug ON vehicles (slug);
 CREATE INDEX IF NOT EXISTS ix_vehicles_fuel ON vehicles (fuel);
+COMMIT;

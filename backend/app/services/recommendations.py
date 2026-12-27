@@ -47,7 +47,7 @@ def recommend(db: Session, user_id: int) -> list[tuple[Vehicle, float | None]]:
     if taste is None:
         cars = db.scalars(
             select(Vehicle)
-            .where(Vehicle.is_available, Vehicle.slug.is_not(None))
+            .where(Vehicle.is_available)
             .order_by(Vehicle.rating.desc(), Vehicle.review_count.desc())
             .limit(TOP_CARS)
         ).all()
@@ -56,7 +56,7 @@ def recommend(db: Session, user_id: int) -> list[tuple[Vehicle, float | None]]:
     distance = AIDocument.embedding.cosine_distance(taste)
     rows = db.execute(
         select(Vehicle, distance)
-        .join(AIDocument, AIDocument.source_id == Vehicle.slug)
+        .join(AIDocument, AIDocument.source_id == Vehicle.catalog_id)
         .where(AIDocument.source == "vehicle", Vehicle.is_available)
         .order_by(distance)
         .limit(TOP_CARS)

@@ -1,55 +1,101 @@
-# ft_transcendence Backend (Current Status)
+# Auto Cars backend
 
-Short summary of what is done so far.
+Run commands here from `backend/`. The [root quick start](../README.md#start-a-fresh-backend) covers prerequisites and generates a private `.env` from the tracked example. For manual setup, copy `.env.example` to `.env` once and set `SECRET_KEY` to the output of `openssl rand -hex 32`. Never commit that file.
 
-## What Is Implemented
+## Run with Docker
 
-- FastAPI app bootstrap in `app/main.py`
-- Health endpoint: `GET /health`
-- Environment-based settings in `app/core/config.py`
-- SQLAlchemy database setup in `app/core/database.py`
-- Base models created:
-  - `User`
-  - `Agency`
-  - `Vehicle`
-  - `Booking`
-- Dockerized backend + PostgreSQL in `docker-compose.yml`
-
-## Project Structure (Core Parts)
-
-- `app/core/`: config + database connection
-- `app/models/`: SQLAlchemy models
-- `app/routers/`: API routes (next)
-- `app/schemas/`: request/response schemas (next)
-- `app/services/`: business logic (next)
-
-## Run (Docker)
-
-From `backend/`:
-
-```bash
+```sh
 make up
 make ps
+curl -i http://localhost:8000/health
 ```
 
-API: `http://127.0.0.1:8000`
-Docs: `http://127.0.0.1:8000/docs`
+Compose starts PostgreSQL 16 and waits for its health check before starting FastAPI. Wait for HTTP 200 before using [Swagger](http://localhost:8000/docs). Check `make logs-api` or `make logs-db` if startup fails. The Makefile detects both `docker compose` and `docker-compose`.
 
-Logs:
+- On an empty database the API creates the model tables. Seeding is optional. Run `make seed` to populate demo agencies and cars. Seed owners cannot log in. Repeating the seed refreshes demo listing fields, including prices and availability. Conflicting owner accounts, agency ownership or vehicle assignments abort the import.
+- `make re` builds the API first, then replaces its container. Use it after changing code, dependencies, tests or API environment settings. The image contains a copy of the source, SQL and tests. There is no live source mount.
+- `make down` stops and removes the containers while retaining the named database volume. `make restart` brings the stack down and up using existing images. Neither command runs upgrade SQL.
 
-```bash
-make logs-api
-make logs-db
+## Upgrade an existing database
+
+First back up the volume or database and verify that you can restore it. Stop other writers. These instructions assume the existing Auto Cars schema with `vehicles` and `bookings` tables. For a stopped stack, start PostgreSQL with `docker compose up -d postgres` and wait for a healthy state. Substitute `docker-compose` for `docker compose` on legacy installations.
+
+```sh
+make stop-api
+make ps
+make migrate
 ```
 
-Stop:
+Proceed only after the SQL succeeds.
 
-```bash
-make down
+```sh
+make re
+make ps
+curl -i http://localhost:8000/health
 ```
 
-## Notes
+`make migrate` feeds the checkout's SQL to psql in the Compose PostgreSQL container. It targets that container's configured database, regardless of a host `DATABASE_URL`. Each file runs in its own transaction. The first can remain applied if the second fails.
 
-- `.env` is ignored by git.
-- `.env.example` is committed for team setup.
-- Tables are created at app startup via FastAPI lifespan.
+1. [001_vehicle_details.sql](migrations/001_vehicle_details.sql) adds catalog fields and indexes. Duplicate non-null slugs can block the unique index.
+2. [002_booking_prices.sql](migrations/002_booking_prices.sql) converts prices to fixed precision, adds nullable rate and insurance snapshots, and requires return dates after pickup. Check old prices for rounding or overflow and inspect invalid date ranges before retrying. Historical snapshots remain unknown.
+
+Startup creates missing tables and checks mapped column names, fixed-precision prices, the unique slug index and the named booking date check. It stops with an error on detected gaps. If the API enters a restart loop, inspect `make logs-api` and stop it before migrating. The checks cover known changes only. Inspect unresolved differences manually. Restart every API process after database changes because catalog column metadata is cached. Keep the existing volume.
+
+## Run with uv and test
+
+With Python 3.12 or newer, uv and the same `.env`, start PostgreSQL and leave port 8000 free for the host process. The example uses `localhost:5432` on the host. Compose overrides the API database hostname to `postgres`.
+
+```sh
+docker compose up -d postgres
+make ps
+uv run --frozen python -m uvicorn app.main:app --reload
+```
+
+Use a development database with permission to create and drop schemas. Tests use temporary PostgreSQL schemas with a separate search path. Choose either command depending on where you run the API.
+
+```sh
+# Running Docker API
+make test
+
+# Host checkout with PostgreSQL running
+uv run --frozen python -m unittest discover -s tests -v
+```
+
+The suite covers authentication, permissions, CORS, catalog lookups, booking overlap and concurrency, fleet changes, repeated seeding and schema upgrades.
+
+## API guide
+
+All routes below use `/api/v1`. The health check stays at `/health`.
+
+- Register with `POST /auth/register` using `fullName`, `email`, `password` (at least eight characters) and optional `role`. Choose `customer` (default) or `agency_owner`. Legacy `agency` input still works. Signup rejects `admin`, unknown roles and extra fields.
+- `POST /auth/login` accepts JSON email and password. Send the returned `accessToken` as a Bearer token. In Swagger, select **Authorize** and use the email as the username. Swagger submits the form to `/auth/token`. Check the profile with `GET /auth/me`.
+- Registration and JSON login return `{accessToken, user}`. Both `GET /auth/me` and `GET /users/me` return the same user directly. Its fields are `id` (string), `fullName`, `email`, `memberSince`, `role`, `preferredFuel` (nullable) and `tier`. Read `user.role` for dashboard routing. Existing admins retain `admin`.
+- Both owner spellings map to `agency` in PostgreSQL and to `agency_owner` on the profile. Permissions use the current database role, even with an older token. Listing or creating users through `/users` requires admin access. Updating or deleting a user requires that user or an admin.
+- `GET /cars` and `GET /cars/{car_id}` are public. Detail lookup accepts a slug, numeric ID or `car-<id>`. Catalog status reflects the vehicle's availability flag. A date-specific booking can still conflict.
+- Customers use `POST /bookings` with `carId`, `pickupDate`, `returnDate` and optional `includeInsurance`. Prices use the daily rate plus 14 per insured day and a flat 18 service fee. Another rental can begin on the return date. Overlaps and unavailable cars return 409. Use `GET /bookings/me` for personal history. Only the booking owner or an admin can read `GET /bookings/{id}` or use `PATCH /bookings/{id}/cancel`.
+
+### Agency and fleet workflow
+
+Register an agency account and authorize it in Swagger. Use the numeric IDs returned by the management routes.
+
+| Request | Behavior |
+| --- | --- |
+| `POST /agencies` | Send `{"name":"City Rentals","city":"Rabat"}`. The signed-in user becomes the owner. |
+| `GET /agencies` | Lists owned agencies. Admins can see all. |
+| `GET` or `PATCH /agencies/{agency_id}` | Read the agency or edit name, city and description. |
+| `POST /agencies/{agency_id}/vehicles` | Send `{"title":"City EV","category":"EV","pricePerDay":45.25,"slug":"city-ev"}`. City defaults to the agency city. The slug is optional and fixed at creation. |
+| `GET /agencies/{agency_id}/vehicles` | Lists that fleet. Use numeric `id` for edits. String `ownerId` matches the owner's profile ID and `carId` matches the catalog and booking identifier. |
+| `GET /agencies/{agency_id}/bookings` | Read reservations for that fleet, including cancelled ones. Customer account details are omitted. |
+| `PATCH /agencies/{agency_id}/vehicles/{vehicle_id}` | Change details, price or availability, for example `{"isAvailable":false}`. |
+| `DELETE /agencies/{agency_id}/vehicles/{vehicle_id}` | Returns 204 on removal or 409 for any booking history, including cancellations. Disable the car instead to retain its history. |
+
+Only agency owners and admins can manage a given agency. Another owner's agency returns 403. A vehicle outside the selected fleet returns 404. Requests cannot assign owner IDs or transfer vehicles.
+
+Signup creates a user only. Load `GET /agencies` to select an agency or create the first one. The public catalog omits owner IDs. `GET /bookings/me` lists personal bookings only. Managing a fleet does not grant permission to cancel customer bookings.
+
+## Configuration and open security work
+
+- Set `FRONTEND_ORIGIN` to the browser's exact origin, including port. The default is `http://localhost:5173`. The local frontend uses `VITE_API_BASE_URL` with a default of `http://localhost:8000/api/v1`. Browser integration requires separate verification.
+- Compose publishes ports 5432 and 8000 and includes fixed development database credentials. Restrict access and move credentials to managed secrets before deployment. Plan rotation for existing database roles and JWT keys. Settings require a nonempty signing key but do not enforce strong entropy.
+- Add login and registration rate limits. Decide how to approve agencies and provision admins. Agency signup currently grants immediate access to create an agency.
+- Review the local client's JWT storage in localStorage, exposure to injected scripts and cleanup after a 401. Access tokens default to 30 minutes. Define server-side revocation requirements for logout and compromised accounts.

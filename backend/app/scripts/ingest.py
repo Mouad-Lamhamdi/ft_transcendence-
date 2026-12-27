@@ -62,7 +62,7 @@ def vehicle_to_text(v: Vehicle) -> str:
     return (
         f"{v.title} ({v.year}), {v.category}. "
         f"{v.fuel}, {v.transmission}, {v.seats} seats, {v.horsepower} hp, {v.range_or_consumption}. "
-        f"{v.daily_price:.0f} $ per day, pickup in {v.pickup_location}. Status: {status}. "
+        f"{v.daily_price:.2f} $ per day, pickup in {v.pickup_location or v.city}. Status: {status}. "
         f"Rated {v.rating}/5 from {v.review_count} reviews. "
         f"{v.description} Features: {features}."
     )
@@ -70,7 +70,7 @@ def vehicle_to_text(v: Vehicle) -> str:
 
 async def ingest_vehicles() -> int:
     with SessionLocal() as db:
-        vehicles = db.scalars(select(Vehicle).where(Vehicle.slug.is_not(None))).all()
+        vehicles = db.scalars(select(Vehicle)).all()
         texts = [vehicle_to_text(v) for v in vehicles]
 
         vectors = await embed(texts)
@@ -79,7 +79,7 @@ async def ingest_vehicles() -> int:
         for v, text, vector in zip(vehicles, texts, vectors):
             db.add(AIDocument(
                 source="vehicle",
-                source_id=v.slug,
+                source_id=v.catalog_id,
                 title=v.title,
                 content=text,
                 embedding=vector,
