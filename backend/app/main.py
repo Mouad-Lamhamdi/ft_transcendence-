@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from prometheus_fastapi_instrumentator import Instrumentator
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -51,6 +52,7 @@ api.include_router(review_router.router)
 api.include_router(recommendation_router.router)
 api.include_router(ai.router)
 app.include_router(api)
+Instrumentator().instrument(app).expose(app, include_in_schema=False)
 
 
 @app.get("/health")

@@ -1,13 +1,14 @@
 MKCERT ?= $(shell command -v mkcert || printf '%s' "$(HOME)/.local/bin/mkcert")
 
 all: .env certs
-	docker compose up --build -d
+	docker compose up --build
 	docker compose wait init
 	docker compose exec -T backend python -m app.scripts.seed
 
 .env:
 	sed -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$$(openssl rand -hex 16)/" \
-	    -e "s/^SECRET_KEY=.*/SECRET_KEY=$$(openssl rand -hex 32)/" .env.example > .env
+	    -e "s/^SECRET_KEY=.*/SECRET_KEY=$$(openssl rand -hex 32)/" \
+	    -e "s/^GRAFANA_ADMIN_PASSWORD=.*/GRAFANA_ADMIN_PASSWORD=$$(openssl rand -hex 16)/" .env.example > .env
 
 certs: certs/cert.pem
 
@@ -47,5 +48,9 @@ status:
 	@curl --insecure --fail --silent --show-error --max-time 10 https://localhost:8443/status >/dev/null
 	@curl --insecure --fail --silent --show-error --max-time 10 https://localhost:8443/health
 	@curl --insecure --fail --silent --show-error --max-time 10 https://localhost:8443/api/v1/ollama/health
+	@curl --insecure --fail --silent --show-error --max-time 10 https://localhost:8443/grafana/api/health >/dev/null
 
-.PHONY: all certs install-mkcert down logs backup restore status
+monitoring: .env
+	docker compose up --build -d prometheus grafana node-exporter postgres-exporter cadvisor nginx-exporter blackbox-exporter nginx
+
+.PHONY: all certs install-mkcert down logs backup restore status monitoring

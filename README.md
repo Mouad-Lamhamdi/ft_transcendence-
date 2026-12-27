@@ -17,8 +17,22 @@ This starts the website, the API, PostgreSQL, Ollama and the daily backup. It al
 | Website | https://localhost:8443 |
 | Service status | https://localhost:8443/status |
 | Health check | https://localhost:8443/health |
+| Grafana | https://localhost:8443/grafana |
 
 `make status` checks every service, `make logs` shows the logs and `make down` stops everything.
+
+### Monitoring with Prometheus and Grafana
+
+Run `make monitoring` to start Prometheus, Grafana and the exporters. The full
+project start also includes them. Grafana is available only through the HTTPS
+Nginx route above and requires authentication. Set `GRAFANA_ADMIN_USER` and
+`GRAFANA_ADMIN_PASSWORD` in `.env`; `make` generates a random password when it
+creates a fresh `.env`.
+
+The monitoring stack collects FastAPI request metrics, host metrics, container
+metrics, PostgreSQL metrics, Nginx metrics and HTTP endpoint probes. Prometheus
+loads alert rules from `prometheus/rules/`, and Grafana provisions the
+`Auto Cars Overview` dashboard and Prometheus datasource automatically.
 
 ### Backups and recovery
 
