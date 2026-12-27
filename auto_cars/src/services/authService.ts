@@ -113,10 +113,10 @@ export async function registerRequest(
   payload: RegisterPayload,
 ): Promise<AuthResponse> {
   const registerBody = {
+    role: payload.role,
     fullName: payload.fullName,
     email: payload.email,
     password: payload.password,
-    role: payload.role,
   }
   const { data } = await api.post<unknown>('/auth/register', registerBody)
   try {

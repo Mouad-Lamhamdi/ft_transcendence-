@@ -9,7 +9,7 @@ export async function streamAssistantReply(
   },
 ): Promise<void> {
   const token = localStorage.getItem(TOKEN_STORAGE_KEY)
-  const response = await fetch(`${API_BASE_URL}/ai/ask`, {
+  const response = await fetch(`${API_BASE_URL}/ai/playground`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
