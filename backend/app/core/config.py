@@ -1,0 +1,30 @@
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+ENV_FILE = BACKEND_DIR / ".env"
+
+
+class Settings(BaseSettings):
+    APP_NAME: str = "Location Auto API"
+    APP_ENV: str = "development"
+    DATABASE_URL: str = "postgresql://location_user:location_pass@localhost:5432/location_auto"
+    SECRET_KEY: SecretStr = Field(min_length=1)
+    OLLAMA_URL: str = "http://ollama:11434"
+    OLLAMA_MODEL: str = "llama3.2:1b"
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=30, gt=0)
+    FRONTEND_ORIGIN: str = Field(
+        default="http://localhost:5173", pattern=r"^https?://[^/*?#\s]+/?$"
+    )
+
+    # Compose supplies environment variables even when .env isn't in the image.
+    model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

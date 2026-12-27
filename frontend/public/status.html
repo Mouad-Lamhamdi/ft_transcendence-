@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width=device-width, initial-scale=1" />
+    <title>Service Status</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem; background: #0f172a; color: #e2e8f0; }
+      main { max-width: 42rem; margin: auto; }
+      article { background: #1e293b; border-radius: .75rem; padding: 1rem; margin-top: 1rem; }
+      .ok { color: #4ade80; }
+      .error { color: #f87171; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Service Status</h1>
+      <article><strong>Frontend:</strong> <span id="frontend" class="ok">Online</span></article>
+      <article><strong>Backend and database:</strong> <span id="backend">Checking...</span></article>
+      <article><strong>Ollama:</strong> <span id="ollama">Checking...</span></article>
+    </main>
+    <script>
+      async function check(url, elementId) {
+        const element = document.getElementById(elementId)
+        try {
+          const response = await fetch(url, { cache: 'no-store' })
+          if (!response.ok) throw new Error(`HTTP ${response.status}`)
+          const data = await response.json()
+          element.textContent = data.status === 'ok' ? 'Online' : 'Degraded'
+          element.className = data.status === 'ok' ? 'ok' : 'error'
+        } catch (error) {
+          element.textContent = `Offline (${error.message})`
+          element.className = 'error'
+        }
+      }
+
+      check('/health', 'backend')
+      check('/api/v1/ollama/health', 'ollama')
+    </script>
+  </body>
+</html>
