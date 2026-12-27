@@ -3,12 +3,19 @@ MKCERT ?= $(shell command -v mkcert || printf '%s' "$(HOME)/.local/bin/mkcert")
 all: .env certs
 	docker compose up --build -d
 	docker compose wait init
+	docker compose exec -T backend python -m app.scripts.seed
 
 .env:
 	sed -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$$(openssl rand -hex 16)/" \
 	    -e "s/^SECRET_KEY=.*/SECRET_KEY=$$(openssl rand -hex 32)/" .env.example > .env
 
 certs: certs/cert.pem
+
+seed:
+	docker compose exec -T backend python -m app.scripts.seed
+
+seed-admin:
+	docker compose exec -T backend python -m app.scripts.seed_admin
 
 certs/cert.pem:
 	mkdir -p certs
