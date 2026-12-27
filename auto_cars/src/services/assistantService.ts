@@ -1,4 +1,4 @@
-import { API_BASE_URL, TOKEN_STORAGE_KEY } from './api'
+import { API_BASE_URL, readSseStream, TOKEN_STORAGE_KEY } from './api'
 
 export interface AssistantTurn {
   role: 'user' | 'assistant'
@@ -13,14 +13,18 @@ export async function streamAssistantReply(
   },
 ): Promise<void> {
   const token = localStorage.getItem(TOKEN_STORAGE_KEY)
-  const response = await fetch(`${API_BASE_URL}/assistant/chat/stream`, {
+  const message = messages
+    .map(({ role, content }) => `${role === 'user' ? 'User' : 'Assistant'}: ${content}`)
+    .join('\n')
+    .slice(-2000)
+  const response = await fetch(`${API_BASE_URL}/ai/playground`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Accept: 'text/plain',
+      Accept: 'text/event-stream',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: JSON.stringify({ messages }),
+    body: JSON.stringify({ message }),
     signal: options.signal,
   })
 
@@ -29,21 +33,13 @@ export async function streamAssistantReply(
     throw new Error(details || `Assistant request failed (${response.status}).`)
   }
 
-  if (!response.body) {
-    throw new Error('The assistant response did not include a readable stream.')
-  }
-
-  const reader = response.body.getReader()
-  const decoder = new TextDecoder()
-
-  while (true) {
-    const { value, done } = await reader.read()
-    if (done) break
-
-    const token = decoder.decode(value, { stream: true })
-    if (token) options.onToken(token)
-  }
-
-  const remaining = decoder.decode()
-  if (remaining) options.onToken(remaining)
+  let streamError: string | null = null
+  await readSseStream(response, (event, rawData) => {
+    if (event === 'token') {
+      options.onToken(JSON.parse(rawData) as string)
+    } else if (event === 'error') {
+      streamError = JSON.parse(rawData) as string
+    }
+  })
+  if (streamError) throw new Error(streamError)
 }

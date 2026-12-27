@@ -110,20 +110,34 @@ export function ChatMessage({ message, onRetry, compact = false }: ChatMessagePr
         {/* Clickable RAG Source Citation Chips */}
         {!isUser && message.citations && message.citations.length > 0 && (
           <div className="mt-2.5 flex flex-wrap gap-2">
-            {message.citations.map((citation) => (
-              <Link
-                key={citation.carId}
-                to={`/cars/${citation.carId}`}
-                className="group inline-flex items-center gap-1.5 rounded-full border border-orange-500/30 bg-orange-500/8 px-3 py-1 text-xs font-medium text-orange-600 transition-colors hover:border-orange-500/60 hover:bg-orange-500/15 dark:text-orange-400"
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
-                <span>{citation.title}</span>
-                <span className="hidden text-[10px] text-slate-500 sm:inline dark:text-slate-400">
-                  {Math.round(citation.score * 100)}%
+            {message.citations.map((citation) =>
+              citation.source === 'knowledge' ? (
+                <span
+                  key={`knowledge-${citation.carId}-${citation.title}`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-orange-500/30 bg-orange-500/8 px-3 py-1 text-xs font-medium text-orange-600 dark:text-orange-400"
+                  title={citation.snippet}
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
+                  <span>{citation.title}</span>
+                  <span className="hidden text-[10px] text-slate-500 sm:inline dark:text-slate-400">
+                    {Math.round(citation.score * 100)}%
+                  </span>
                 </span>
-                <ExternalLink className="h-3 w-3 opacity-70 transition-transform group-hover:translate-x-0.5" />
-              </Link>
-            ))}
+              ) : (
+                <Link
+                  key={`${citation.source ?? 'vehicle'}-${citation.carId}-${citation.title}`}
+                  to={`/cars/${citation.carId}`}
+                  className="group inline-flex items-center gap-1.5 rounded-full border border-orange-500/30 bg-orange-500/8 px-3 py-1 text-xs font-medium text-orange-600 transition-colors hover:border-orange-500/60 hover:bg-orange-500/15 dark:text-orange-400"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
+                  <span>{citation.title}</span>
+                  <span className="hidden text-[10px] text-slate-500 sm:inline dark:text-slate-400">
+                    {Math.round(citation.score * 100)}%
+                  </span>
+                  <ExternalLink className="h-3 w-3 opacity-70 transition-transform group-hover:translate-x-0.5" />
+                </Link>
+              ),
+            )}
           </div>
         )}
       </div>

@@ -65,19 +65,8 @@ export function clearAuthSession(): void {
 
 export async function loginRequest(payload: LoginPayload): Promise<AuthResponse> {
   if (USE_LIVE_API) {
-    try {
-      const { data } = await api.post<AuthResponse>('/auth/login', payload)
-      if (data?.accessToken && data?.user) {
-        return {
-          ...data,
-          user: {
-            ...data.user,
-            role: data.user.role ?? 'customer',
-          },
-        }
-      }
-    } catch {
-    }
+    const { data } = await api.post<AuthResponse>('/auth/login', payload)
+    return data
   }
 
   await delay(420)
@@ -91,19 +80,8 @@ export async function registerRequest(
   payload: RegisterPayload,
 ): Promise<AuthResponse> {
   if (USE_LIVE_API) {
-    try {
-      const { data } = await api.post<AuthResponse>('/auth/register', payload)
-      if (data?.accessToken && data?.user) {
-        return {
-          ...data,
-          user: {
-            ...data.user,
-            role: data.user.role ?? payload.role,
-          },
-        }
-      }
-    } catch {
-    }
+    const { data } = await api.post<AuthResponse>('/auth/register', payload)
+    return data
   }
 
   await delay(500)

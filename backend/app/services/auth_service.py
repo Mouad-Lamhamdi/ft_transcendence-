@@ -21,6 +21,7 @@ def user_profile(user: User) -> AuthUser:
         full_name=user.full_name or user.username,
         email=user.email,
         member_since=str(user.created_at.year),
+        role=user.role,
     )
 
 
@@ -37,6 +38,7 @@ def register(payload: RegisterRequest, db: Session) -> AuthResponse:
         full_name=payload.full_name,
         email=payload.email,
         password=payload.password.get_secret_value(),
+        role=payload.role,
     )
     return _session(create_user(account, db))
 

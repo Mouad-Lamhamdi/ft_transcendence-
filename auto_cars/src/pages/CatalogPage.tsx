@@ -35,6 +35,7 @@ export function CatalogPage() {
   const [cars, setCars] = useState<Car[]>([])
   const [filters, setFilters] = useState<CarFilters>(INITIAL_FILTERS)
   const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [currentPage, setCurrentPage] = useState(1)
 
   useEffect(() => {
@@ -44,7 +45,12 @@ export function CatalogPage() {
       .then((data) => {
         setCars(data)
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setLoadError(
+            error instanceof Error ? error.message : 'Could not load vehicles.',
+          )
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) {
@@ -236,6 +242,10 @@ export function CatalogPage() {
       <div className="mt-8">
         {isLoading ? (
           <SkeletonGrid count={6} />
+        ) : loadError ? (
+          <p role="alert" className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+            Could not load the vehicle catalog: {loadError}
+          </p>
         ) : filteredCars.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center dark:border-slate-700 dark:bg-[#111827]">
             <Search className="h-10 w-10 text-slate-400" />

@@ -10,6 +10,7 @@ export function RecommendationsPage() {
   const [items, setItems] = useState<CarRecommendation[]>([])
   const [seed, setSeed] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -17,16 +18,26 @@ export function RecommendationsPage() {
       .then((data) => {
         if (!controller.signal.aborted) {
           setItems(data)
+          setLoadError(null)
           setIsLoading(false)
         }
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setLoadError(
+            error instanceof Error
+              ? error.message
+              : 'Could not load recommendations.',
+          )
+          setIsLoading(false)
+        }
       })
     return () => controller.abort()
   }, [seed])
 
   const handleRefresh = () => {
     setIsLoading(true)
+    setLoadError(null)
     setSeed((prev) => prev + 1)
   }
 
@@ -60,6 +71,10 @@ export function RecommendationsPage() {
       <div className="mt-8">
         {isLoading ? (
           <SkeletonGrid count={6} />
+        ) : loadError ? (
+          <p role="alert" className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+            Could not load recommendations: {loadError}
+          </p>
         ) : (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((rec) => (
@@ -69,7 +84,7 @@ export function RecommendationsPage() {
                 topSlot={
                   <span className="inline-flex items-center gap-1 rounded-full border border-orange-400/40 bg-[#0b1120]/85 px-2.5 py-1 text-xs font-bold text-orange-400 backdrop-blur-sm">
                     <Sparkles className="h-3 w-3" />
-                    {rec.matchScore}% Match
+                    {rec.matchScore === null ? 'New profile' : `${rec.matchScore}% Match`}
                   </span>
                 }
                 bottomSlot={

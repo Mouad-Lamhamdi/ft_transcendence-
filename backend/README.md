@@ -1,55 +1,53 @@
-# ft_transcendence Backend (Current Status)
+# Auto Cars API
 
-Short summary of what is done so far.
+FastAPI backend and PostgreSQL database for the Auto Cars frontend.
 
-## What Is Implemented
+## Run the integrated app locally
 
-- FastAPI app bootstrap in `app/main.py`
-- Health endpoint: `GET /health`
-- Environment-based settings in `app/core/config.py`
-- SQLAlchemy database setup in `app/core/database.py`
-- Base models created:
-  - `User`
-  - `Agency`
-  - `Vehicle`
-  - `Booking`
-- Dockerized backend + PostgreSQL in `docker-compose.yml`
+1. Create the backend environment file and set a private `SECRET_KEY`:
 
-## Project Structure (Core Parts)
+   ```bash
+   cp backend/.env.example backend/.env
+   ```
 
-- `app/core/`: config + database connection
-- `app/models/`: SQLAlchemy models
-- `app/routers/`: API routes (next)
-- `app/schemas/`: request/response schemas (next)
-- `app/services/`: business logic (next)
+2. Start PostgreSQL and the API from the repository root:
 
-## Run (Docker)
+   ```bash
+   cd backend
+   make up
+   ```
 
-From `backend/`:
+3. Configure and run the frontend:
+
+   ```bash
+   cd ../auto_cars
+   cp .env.example .env
+   npm install
+   npm run dev
+   ```
+
+The frontend uses `VITE_API_BASE_URL` to enable live API requests. The default
+backend URL is `http://localhost:8000/api/v1`. The backend allows the default
+Vite origin, `http://localhost:5173`; if Vite selects another port, set
+`FRONTEND_ORIGIN` in `backend/.env` to that exact origin and restart the API.
+
+API health: `http://localhost:8000/health`
+
+Interactive API docs: `http://localhost:8000/docs`
+
+The AI endpoints require Ollama to be running on the host with the configured
+chat and embedding models. Car browsing, registration/login, recommendations,
+and both AI chat pages use the API. Bookings and agency-published cars are
+currently stored in the browser; there are no booking or agency-management API
+routes yet.
+
+## Docker commands
 
 ```bash
-make up
-make ps
-```
-
-API: `http://127.0.0.1:8000`
-Docs: `http://127.0.0.1:8000/docs`
-
-Logs:
-
-```bash
+cd backend
+make up       # Start API and database
+make ps       # Show service status
 make logs-api
 make logs-db
+make down     # Stop services; preserves the database volume
 ```
-
-Stop:
-
-```bash
-make down
-```
-
-## Notes
-
-- `.env` is ignored by git.
-- `.env.example` is committed for team setup.
-- Tables are created at app startup via FastAPI lifespan.

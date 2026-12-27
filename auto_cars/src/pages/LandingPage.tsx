@@ -15,6 +15,7 @@ import { HelperWidget } from '../components/chat/HelperWidget'
 export function LandingPage() {
   const [featuredCars, setFeaturedCars] = useState<Car[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -22,7 +23,12 @@ export function LandingPage() {
       .then((cars) => {
         setFeaturedCars(cars.filter((c) => c.featured).slice(0, 3))
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setLoadError(
+            error instanceof Error ? error.message : 'Could not load vehicles.',
+          )
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) setIsLoading(false)
@@ -145,6 +151,10 @@ export function LandingPage() {
 
         {isLoading ? (
           <SkeletonGrid count={3} />
+        ) : loadError ? (
+          <p role="alert" className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+            Could not load featured vehicles: {loadError}
+          </p>
         ) : (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {featuredCars.map((car) => (

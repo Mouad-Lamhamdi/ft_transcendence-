@@ -11,6 +11,7 @@ class AuthUser(BaseModel):
     full_name: str
     email: EmailStr
     member_since: str
+    role: Literal["customer", "agency_owner"]
     preferred_fuel: Literal["Electric", "Hybrid", "Petrol", "Diesel"] | None = None
     tier: Literal["Standard", "Showroom Plus"] = "Standard"
 
@@ -23,6 +24,7 @@ class userBase(BaseModel):
 
 class createUser(userBase):
     password: str = Field(min_length=8)
+    role: Literal["customer", "agency_owner"] = "customer"
 
 
 # Properties to return to client (never return the password!)

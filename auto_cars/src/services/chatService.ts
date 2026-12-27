@@ -1,5 +1,11 @@
 import type { RagCitation, StreamCallbacks } from '../types'
-import { API_BASE_URL, delay, TOKEN_STORAGE_KEY, USE_LIVE_API } from './api'
+import {
+  API_BASE_URL,
+  delay,
+  readSseStream,
+  TOKEN_STORAGE_KEY,
+  USE_LIVE_API,
+} from './api'
 import { FLEET_CARS } from './carService'
 
 interface RagReplyPlan {
@@ -123,41 +129,48 @@ export async function streamChatReply(
   if (USE_LIVE_API) {
     try {
       const token = localStorage.getItem(TOKEN_STORAGE_KEY)
-      const response = await fetch(`${API_BASE_URL}/chat/stream`, {
+      const response = await fetch(`${API_BASE_URL}/ai/ask`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: JSON.stringify({ prompt }),
+        body: JSON.stringify({ message: prompt }),
         signal,
       })
 
-      if (response.status === 429) {
+      if (!response.ok) {
+        const details = await response.text()
         callbacks.onError?.(
-          429,
-          'Rate limit exceeded (429): Please pause briefly before sending another message.',
+          response.status,
+          details || `Chat request failed (${response.status}).`,
         )
         return
       }
 
-      if (response.ok && response.body) {
-        const reader = response.body.getReader()
-        const decoder = new TextDecoder()
-        while (true) {
-          const { value, done } = await reader.read()
-          if (done) break
-          const chunk = decoder.decode(value, { stream: true })
-          callbacks.onToken(chunk)
+      let streamError: string | null = null
+      await readSseStream(response, (event, rawData) => {
+        if (event === 'token') {
+          callbacks.onToken(JSON.parse(rawData) as string)
+        } else if (event === 'sources') {
+          callbacks.onCitations?.(JSON.parse(rawData) as RagCitation[])
+        } else if (event === 'error') {
+          streamError = JSON.parse(rawData) as string
+          callbacks.onError?.(502, streamError)
+        } else if (event === 'done' && !streamError) {
+          callbacks.onComplete?.()
         }
-        callbacks.onComplete?.()
-        return
-      }
+      })
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') {
-        return
-      }
+      if (error instanceof DOMException && error.name === 'AbortError') return
+      callbacks.onError?.(
+        0,
+        error instanceof Error
+          ? error.message
+          : 'Could not connect to the chat service.',
+      )
     }
+    return
   }
 
   const plan = buildRagPlan(prompt)

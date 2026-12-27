@@ -32,6 +32,7 @@ export function CarDetailsPage() {
 
   const [loadedCar, setLoadedCar] = useState<Car | null>(null)
   const [loadedId, setLoadedId] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [imgErrorForId, setImgErrorForId] = useState<string | null>(null)
 
   const [pickupDate, setPickupDate] = useState(() => toDateInputValue(1))
@@ -53,10 +54,16 @@ export function CarDetailsPage() {
         if (!controller.signal.aborted) {
           setLoadedCar(found)
           setLoadedId(id)
+          setLoadError(null)
         }
       })
-      .catch(() => {
-        // Ignore abort
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setLoadedId(id)
+          setLoadError(
+            error instanceof Error ? error.message : 'Could not load vehicle.',
+          )
+        }
       })
 
     return () => controller.abort()
@@ -86,10 +93,12 @@ export function CarDetailsPage() {
       <div className="mx-auto max-w-3xl px-4 py-20 text-center sm:px-6">
         <CarFront className="mx-auto h-12 w-12 text-orange-500" />
         <h1 className="mt-4 text-2xl font-extrabold text-slate-900 dark:text-white">
-          Vehicle Not Found
+          {loadError ? 'Could Not Load Vehicle' : 'Vehicle Not Found'}
         </h1>
         <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-          The requested vehicle could not be found in the showroom catalog.
+          {loadError
+            ? `The vehicle request failed: ${loadError}`
+            : 'The requested vehicle could not be found in the showroom catalog.'}
         </p>
         <Link
           to="/cars"

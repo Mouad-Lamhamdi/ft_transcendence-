@@ -37,6 +37,7 @@ def create_user(user: createUser, db: Session) -> models.User:
         email=user.email,
         username=user.username,
         full_name=user.full_name,
+        role=user.role,
         hashed_password=hash_password(user.password),
     )
     db.add(db_user)

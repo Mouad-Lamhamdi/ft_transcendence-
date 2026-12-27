@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, EmailStr, Field, SecretStr, StringConstraints
 
@@ -11,6 +11,7 @@ class RegisterRequest(BaseModel):
     ] = Field(alias="fullName")
     email: EmailStr = Field(max_length=120)
     password: SecretStr = Field(min_length=8)
+    role: Literal["customer", "agency_owner"] = "customer"
 
 
 class LoginRequest(BaseModel):

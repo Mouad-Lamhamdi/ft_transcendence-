@@ -245,13 +245,8 @@ export function filterAndSortCars(cars: Car[], filters: CarFilters): Car[] {
 
 export async function fetchCars(signal?: AbortSignal): Promise<Car[]> {
   if (USE_LIVE_API) {
-    try {
-      const { data } = await api.get<Car[]>('/cars', { signal })
-      if (Array.isArray(data) && data.length > 0) {
-        return data
-      }
-    } catch {
-    }
+    const { data } = await api.get<Car[]>('/cars', { signal })
+    return data
   }
   await delay(280, signal)
   return FLEET_CARS
@@ -262,11 +257,8 @@ export async function fetchCarById(
   signal?: AbortSignal,
 ): Promise<Car | null> {
   if (USE_LIVE_API) {
-    try {
-      const { data } = await api.get<Car>(`/cars/${id}`, { signal })
-      if (data) return data
-    } catch {
-    }
+    const { data } = await api.get<Car>(`/cars/${id}`, { signal })
+    return data
   }
   await delay(180, signal)
   return FLEET_CARS.find((car) => car.id === id) ?? null

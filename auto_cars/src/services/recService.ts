@@ -64,34 +64,28 @@ export async function fetchRecommendations(
   signal?: AbortSignal,
 ): Promise<CarRecommendation[]> {
   if (USE_LIVE_API) {
-    try {
-      const { data } = await api.get<CarRecommendation[]>('/recommendations', {
-        params: { seed },
-        signal,
-      })
-      if (Array.isArray(data) && data.length > 0) {
-        return data
-      }
-    } catch {
-    }
+    const { data } = await api.get<CarRecommendation[]>('/recommendations', {
+      signal,
+    })
+    return data
   }
 
   await delay(650, signal)
 
-  const mapped = RECOMMENDATION_PROFILES.map((profile, idx) => {
+  const mapped = RECOMMENDATION_PROFILES.flatMap((profile, idx) => {
     const car = FLEET_CARS.find((item) => item.id === profile.carId)
-    if (!car) return null
+    if (!car) return []
     const jitter = seed === 0 ? 0 : ((idx + seed) % 3) - 1
     const adjustedScore = Math.max(78, Math.min(99, profile.matchScore + jitter))
-    return {
+    return [{
       id: `rec-${profile.carId}`,
       car,
       matchScore: adjustedScore,
       reasonTag: profile.reasonTag,
       reason: profile.reason,
       highlights: profile.highlights,
-    } satisfies CarRecommendation
-  }).filter((item): item is CarRecommendation => item !== null)
+    } satisfies CarRecommendation]
+  })
 
   if (seed % 2 === 1) {
     return [...mapped].sort((a, b) => a.car.pricePerDay - b.car.pricePerDay)
