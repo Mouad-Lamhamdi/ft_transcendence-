@@ -1,4 +1,5 @@
-export type UserRole = 'customer' | 'agency_owner'
+export type UserRole = 'customer' | 'agency_owner' | 'admin'
+export type SignUpRole = Exclude<UserRole, 'admin'>
 
 export interface User {
   id: string
@@ -24,7 +25,7 @@ export interface RegisterPayload {
   fullName: string
   email: string
   password: string
-  role: UserRole
+  role: SignUpRole
 }
 
 export type BookingStatus = 'Confirmed' | 'Upcoming' | 'Cancelled'

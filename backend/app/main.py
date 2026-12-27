@@ -10,6 +10,7 @@ from app.core.database import engine, get_db
 from app.core.schema import prepare_schema
 from app.routers import (
     agency_router,
+    admin_router,
     ai,
     auth_router,
     booking_router,
@@ -41,6 +42,7 @@ app.add_middleware(
 
 api = APIRouter(prefix="/api/v1")
 api.include_router(agency_router.router)
+api.include_router(admin_router.router)
 api.include_router(auth_router.router)
 api.include_router(booking_router.router)
 api.include_router(user_router.router)

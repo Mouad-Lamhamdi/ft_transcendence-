@@ -25,6 +25,7 @@ class Review(Base):
     )
 
     user = relationship("User")
+    vehicle = relationship("Vehicle")
 
     @property
     def author(self) -> str:

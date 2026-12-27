@@ -1,6 +1,8 @@
 from typing import Literal
 
-from pydantic import AliasChoices, BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import (
+    AliasChoices, BaseModel, ConfigDict, EmailStr, Field, field_validator,
+)
 from pydantic.alias_generators import to_camel
 
 
@@ -28,6 +30,10 @@ class createUser(userBase):
     password: str = Field(min_length=8)
 
 
+class AdminUserCreate(createUser):
+    role: Literal["customer", "agency_owner"] = "customer"
+
+
 # Properties to return to client (never return the password!)
 class UserResponse(userBase):
     id: int
@@ -38,6 +44,11 @@ class UserResponse(userBase):
     # Allows Pydantic to read data directly from SQLAlchemy ORM models
     model_config = ConfigDict(from_attributes=True)
 
+    @field_validator("role", mode="before")
+    @classmethod
+    def normalize_agency_role(cls, value: str) -> str:
+        return "agency_owner" if value == "agency" else value
+
 
 class privateUserRespone(UserResponse):
     email: EmailStr
@@ -46,7 +57,7 @@ class privateUserRespone(UserResponse):
 class UserRoleUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    role: Literal["customer", "agency", "admin"]
+    role: Literal["customer", "agency_owner", "admin"]
 
 
 class UserUpdate(BaseModel):

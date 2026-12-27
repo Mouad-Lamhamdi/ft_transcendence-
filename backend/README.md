@@ -34,10 +34,11 @@ make ps
 curl -i http://localhost:8000/health
 ```
 
-`make migrate` feeds the checkout's SQL to psql in the Compose PostgreSQL container. It targets that container's configured database, regardless of a host `DATABASE_URL`. Each file runs in its own transaction. The first can remain applied if the second fails.
+`make migrate` feeds the checkout's SQL to psql in the Compose PostgreSQL container. It targets that container's configured database, regardless of a host `DATABASE_URL`. Each file runs in its own transaction; earlier migrations can remain applied if a later one fails.
 
 1. [001_vehicle_details.sql](migrations/001_vehicle_details.sql) adds catalog fields and indexes. Duplicate non-null slugs can block the unique index.
 2. [002_booking_prices.sql](migrations/002_booking_prices.sql) converts prices to fixed precision, adds nullable rate and insurance snapshots, and requires return dates after pickup. Check old prices for rounding or overflow and inspect invalid date ranges before retrying. Historical snapshots remain unknown.
+3. [003_audit_events.sql](migrations/003_audit_events.sql) adds the administrator activity log and its indexes.
 
 Startup creates missing tables and checks mapped column names, fixed-precision prices, the unique slug index and the named booking date check. It stops with an error on detected gaps. If the API enters a restart loop, inspect `make logs-api` and stop it before migrating. The checks cover known changes only. Inspect unresolved differences manually. Restart every API process after database changes because catalog column metadata is cached. Keep the existing volume.
 
@@ -61,7 +62,7 @@ make test
 uv run --frozen python -m unittest discover -s tests -v
 ```
 
-The suite covers authentication, permissions, CORS, catalog lookups, booking overlap and concurrency, fleet changes, repeated seeding and schema upgrades.
+The suite covers authentication, permissions, CORS, catalog lookups, booking overlap and concurrency, fleet changes, administrator operations and audit events, repeated seeding and schema upgrades.
 
 ## API guide
 
@@ -70,7 +71,9 @@ All routes below use `/api/v1`. The health check stays at `/health`.
 - Register with `POST /auth/register` using `fullName`, `email`, `password` (at least eight characters) and optional `role`. Choose `customer` (default) or `agency_owner`. Legacy `agency` input still works. Signup rejects `admin`, unknown roles and extra fields.
 - `POST /auth/login` accepts JSON email and password. Send the returned `accessToken` as a Bearer token. In Swagger, select **Authorize** and use the email as the username. Swagger submits the form to `/auth/token`. Check the profile with `GET /auth/me`.
 - Registration and JSON login return `{accessToken, user}`. Both `GET /auth/me` and `GET /users/me` return the same user directly. Its fields are `id` (string), `fullName`, `email`, `memberSince`, `role`, `preferredFuel` (nullable) and `tier`. Read `user.role` for dashboard routing. Existing admins retain `admin`.
-- Both owner spellings map to `agency` in PostgreSQL and to `agency_owner` on the profile. Permissions use the current database role, even with an older token. Listing or creating users through `/users` requires admin access. Updating or deleting a user requires that user or an admin.
+- Both owner spellings map to `agency` in PostgreSQL and to `agency_owner` on the profile. Permissions use the current database role, even with an older token. Listing or creating users through `/users` requires admin access. `POST /users` accepts `username`, `full_name`, `email`, `password`, and optional `role` (`customer` or `agency_owner`). Admins can edit `username`, `fullName`, and `email` with `PATCH /users/{user_id}`. Updating or deleting a user requires that user or an admin; deletion returns 409 while linked records exist.
+- Admins can use `/admin/overview`, `/admin/activity`, `/admin/bookings`, and `/admin/reviews`. The activity endpoint removes and excludes events older than 90 days. Account/role changes, authentication outcomes, booking changes, agency/fleet changes and review moderation are recorded without passwords or raw failed-login identifiers. The admin UI can add/edit/delete customer and agency-owner accounts, cancel eligible bookings, edit vehicle details/availability, and hide or publish reviews. Account deletion is blocked while linked records exist; agency or vehicle deletion is not offered in the UI.
+- `PATCH /users/{user_id}/role` accepts `customer`, `agency_owner`, or `admin`; the last admin cannot be demoted or deleted. Role changes are recorded in the activity log.
 - `GET /cars` and `GET /cars/{car_id}` are public. Detail lookup accepts a slug, numeric ID or `car-<id>`. Catalog status reflects the vehicle's availability flag. A date-specific booking can still conflict.
 - Customers use `POST /bookings` with `carId`, `pickupDate`, `returnDate` and optional `includeInsurance`. Prices use the daily rate plus 14 per insured day and a flat 18 service fee. Another rental can begin on the return date. Overlaps and unavailable cars return 409. Use `GET /bookings/me` for personal history. Only the booking owner or an admin can read `GET /bookings/{id}` or use `PATCH /bookings/{id}/cancel`.
 

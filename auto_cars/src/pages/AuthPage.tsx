@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import { useApp } from '../context/appContext'
 import { getApiErrorMessage, SESSION_EXPIRED_MESSAGE } from '../services/api'
-import type { UserRole } from '../types'
+import type { SignUpRole } from '../types'
 
 type AuthMode = 'login' | 'signup'
 
@@ -32,7 +32,7 @@ export function AuthPage() {
 
   const [mode, setMode] = useState<AuthMode>('login')
   const [fullName, setFullName] = useState('')
-  const [role, setRole] = useState<UserRole>('customer')
+  const [role, setRole] = useState<SignUpRole>('customer')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState<FieldErrors>({})
@@ -42,8 +42,14 @@ export function AuthPage() {
   // Runs after a login or a sign-up, and when a signed-in user opens this page.
   useEffect(() => {
     if (!isAuthenticated || !user) return
-    const isDashboard = redirectTo === '/dashboard' || redirectTo === '/agency'
-    const dashboard = user.role === 'agency_owner' ? '/agency' : '/dashboard'
+    const isDashboard =
+      redirectTo === '/dashboard' || redirectTo === '/agency' || redirectTo === '/admin'
+    const dashboard =
+      user.role === 'admin'
+        ? '/admin'
+        : user.role === 'agency_owner'
+          ? '/agency'
+          : '/dashboard'
     navigate(isDashboard ? dashboard : redirectTo, { replace: true })
   }, [isAuthenticated, navigate, redirectTo, user])
 

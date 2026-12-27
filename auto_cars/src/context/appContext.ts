@@ -14,6 +14,7 @@ export interface AppContextValue {
   user: User | null
   isAuthenticated: boolean
   sessionExpired: boolean
+  profileSyncError: string | null
   login: (payload: LoginPayload) => Promise<User>
   register: (payload: RegisterPayload) => Promise<User>
   logout: () => void

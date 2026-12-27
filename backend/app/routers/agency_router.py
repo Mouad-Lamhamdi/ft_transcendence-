@@ -41,8 +41,10 @@ def get_agency(agency: ManagedAgency):
 
 
 @router.patch("/{agency_id}", response_model=AgencyResponse)
-def update_agency(payload: AgencyUpdate, agency: ManagedAgency, db: Database):
-    return agency_service.update_agency(agency, payload, db)
+def update_agency(
+    payload: AgencyUpdate, agency: ManagedAgency, user: Manager, db: Database
+):
+    return agency_service.update_agency(agency, payload, db, user)
 
 
 @router.get("/{agency_id}/bookings", response_model=list[BookingResponse])
@@ -57,23 +59,31 @@ def list_vehicles(agency: ManagedAgency, db: Database):
 
 @router.post("/{agency_id}/vehicles", response_model=FleetVehicle, status_code=201)
 def create_vehicle(
-    payload: VehicleCreate, agency: ManagedAgency, db: Database, background: BackgroundTasks
+    payload: VehicleCreate,
+    agency: ManagedAgency,
+    user: Manager,
+    db: Database,
+    background: BackgroundTasks,
 ):
-    vehicle = fleet_service.create_vehicle(agency, payload, db)
+    vehicle = fleet_service.create_vehicle(agency, payload, db, user)
     background.add_task(ingest_vehicle, vehicle.id)
     return vehicle
 
 
 @router.patch("/{agency_id}/vehicles/{vehicle_id}", response_model=FleetVehicle)
 def update_vehicle(
-    vehicle_id: RecordId, payload: VehicleUpdate, agency: ManagedAgency, db: Database,
+    vehicle_id: RecordId,
+    payload: VehicleUpdate,
+    agency: ManagedAgency,
+    user: Manager,
+    db: Database,
     background: BackgroundTasks,
 ):
-    vehicle = fleet_service.update_vehicle(agency, vehicle_id, payload, db)
+    vehicle = fleet_service.update_vehicle(agency, vehicle_id, payload, db, user)
     background.add_task(ingest_vehicle, vehicle.id)
     return vehicle
 
 
 @router.delete("/{agency_id}/vehicles/{vehicle_id}", status_code=204)
-def delete_vehicle(vehicle_id: RecordId, agency: ManagedAgency, db: Database):
-    fleet_service.delete_vehicle(agency, vehicle_id, db)
+def delete_vehicle(vehicle_id: RecordId, agency: ManagedAgency, user: Manager, db: Database):
+    fleet_service.delete_vehicle(agency, vehicle_id, db, user)

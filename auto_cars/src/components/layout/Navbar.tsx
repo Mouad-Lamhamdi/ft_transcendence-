@@ -25,7 +25,12 @@ export function Navbar() {
   const { theme, toggleTheme, user, isAuthenticated } = useApp()
   const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
-  const dashboardPath = user?.role === 'agency_owner' ? '/agency' : '/dashboard'
+  const dashboardPath =
+    user?.role === 'admin'
+      ? '/admin'
+      : user?.role === 'agency_owner'
+        ? '/agency'
+        : '/dashboard'
 
   const closeMobile = () => setMobileOpen(false)
 
@@ -92,7 +97,9 @@ export function Navbar() {
               className="hidden items-center gap-2 rounded-lg border border-orange-500/30 bg-orange-500/15 px-3 py-2 text-sm font-semibold text-orange-600 transition-colors hover:bg-orange-500/25 sm:inline-flex dark:text-orange-400"
             >
               <LayoutDashboard className="h-4 w-4" />
-              <span className="max-w-[110px] truncate">{user.fullName.split(' ')[0]}</span>
+              <span className="max-w-[110px] truncate">
+                {user.role === 'admin' ? 'Admin' : user.fullName.split(' ')[0]}
+              </span>
             </Link>
           ) : (
             <Link
@@ -150,7 +157,7 @@ export function Navbar() {
                   className="inline-flex items-center gap-1.5 rounded-lg bg-orange-500/15 px-3 py-2 text-sm font-semibold text-orange-600 dark:text-orange-400"
                 >
                   <LayoutDashboard className="h-4 w-4" />
-                  <span>Dashboard</span>
+                  <span>{user.role === 'admin' ? 'Admin Console' : 'Dashboard'}</span>
                 </Link>
               ) : (
                 <Link

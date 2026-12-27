@@ -9,6 +9,7 @@ from app.core.security import create_access_token, hash_password, verify_passwor
 from app.models.user import User
 from app.schemas.auth import AuthResponse, LoginRequest, RegisterRequest
 from app.schemas.user import AuthUser, createUser
+from app.services.audit_service import record_event
 from app.services.user_service import create_user
 
 # Run a password check even when there is no account for this email.
@@ -54,9 +55,26 @@ def login(payload: LoginRequest, db: Session) -> AuthResponse:
         valid = False
 
     if user is None or not valid:
+        record_event(
+            db,
+            "auth.login_failed",
+            "Failed sign-in attempt",
+            target_type="user" if user else None,
+            target_id=user.id if user else None,
+        )
+        db.commit()
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    record_event(
+        db,
+        "auth.login_succeeded",
+        "Successful sign-in",
+        actor_id=user.id,
+        target_type="user",
+        target_id=user.id,
+    )
+    db.commit()
     return _session(user)

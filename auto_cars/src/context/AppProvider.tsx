@@ -1,8 +1,14 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 import type { LoginPayload, RegisterPayload, User } from '../types'
-import { SESSION_EXPIRED_EVENT, THEME_STORAGE_KEY } from '../services/api'
+import {
+  getApiErrorMessage,
+  SESSION_EXPIRED_EVENT,
+  THEME_STORAGE_KEY,
+} from '../services/api'
 import {
   clearAuthSession,
+  fetchCurrentUser,
+  getStoredToken,
   getStoredUser,
   loginRequest,
   registerRequest,
@@ -23,6 +29,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme)
   const [user, setUser] = useState<User | null>(() => getStoredUser())
   const [sessionExpired, setSessionExpired] = useState(false)
+  const [profileSyncError, setProfileSyncError] = useState<string | null>(null)
   const [wsConnected, setWsConnected] = useState<boolean>(true)
 
   // Keep <html> dark/light class synced for Tailwind v4 @custom-variant dark
@@ -40,6 +47,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch {
     }
   }, [theme])
+
+  useEffect(() => {
+    const token = getStoredToken()
+    if (!token) return
+
+    const controller = new AbortController()
+    void fetchCurrentUser(controller.signal)
+      .then((currentUser) => {
+        if (controller.signal.aborted || getStoredToken() !== token) return
+        saveAuthSession({ accessToken: token, user: currentUser })
+        setUser(currentUser)
+        setProfileSyncError(null)
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted && getStoredToken() === token) {
+          setProfileSyncError(
+            getApiErrorMessage(error, 'Could not refresh your account permissions.'),
+          )
+        }
+      })
+
+    return () => controller.abort()
+  }, [])
 
   useEffect(() => {
     const wsUrl = import.meta.env.VITE_WS_URL?.trim()
@@ -66,6 +96,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const handleSessionExpired = () => {
       setUser(null)
       setSessionExpired(true)
+      setProfileSyncError(null)
     }
     window.addEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired)
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired)
@@ -80,6 +111,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     saveAuthSession(response)
     setUser(response.user)
     setSessionExpired(false)
+    setProfileSyncError(null)
     return response.user
   }, [])
 
@@ -88,6 +120,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     saveAuthSession(response)
     setUser(response.user)
     setSessionExpired(false)
+    setProfileSyncError(null)
     return response.user
   }, [])
 
@@ -95,6 +128,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     clearAuthSession()
     setUser(null)
     setSessionExpired(false)
+    setProfileSyncError(null)
   }, [])
 
   const value = useMemo(
@@ -105,6 +139,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       user,
       isAuthenticated: Boolean(user),
       sessionExpired,
+      profileSyncError,
       login,
       register,
       logout,
@@ -115,6 +150,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       wsConnected,
       user,
       sessionExpired,
+      profileSyncError,
       login,
       register,
       logout,

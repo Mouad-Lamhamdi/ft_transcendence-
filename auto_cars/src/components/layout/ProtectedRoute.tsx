@@ -11,7 +11,13 @@ export function ProtectedRoute({ role }: { role?: UserRole }) {
   }
 
   if (role && user?.role !== role) {
-    return <Navigate to={user?.role === 'agency_owner' ? '/agency' : '/dashboard'} replace />
+    const destination =
+      user?.role === 'admin'
+        ? '/admin'
+        : user?.role === 'agency_owner'
+          ? '/agency'
+          : '/dashboard'
+    return <Navigate to={destination} replace />
   }
 
   return <Outlet />

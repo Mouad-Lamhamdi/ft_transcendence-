@@ -62,6 +62,32 @@ The database image must provide the vector extension. Back up existing volumes b
 
 From the repository root, run `cd auto_cars`, install the locked dependencies with `npm ci`, then run `npm run dev`. Use the origin configured in `backend/.env` (default `http://localhost:5173`). Review `auto_cars/.env.example` for local settings. Keep environment files and personal notes out of Git.
 
+## Admin console and evaluator walkthrough
+
+Configure `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.env` (use a password of at least eight characters), then create or promote that account:
+
+```sh
+cd backend
+uv run --frozen python -m app.scripts.seed_admin
+```
+
+For the Docker API, run `docker compose exec -T api python -m app.scripts.seed_admin` from `backend/`. If you changed `.env` after starting the API, run `make re` first. For an existing database, apply the [backend upgrade steps](backend/README.md#upgrade-an-existing-database) before testing.
+
+Use separate accounts or browser sessions to demonstrate each role:
+
+1. Sign in as a customer to see `/dashboard`.
+2. Sign in as an agency owner to see `/agency`.
+3. Sign in with the seeded admin account to open `/admin`; the **Users** section is also available at `/admin/users`.
+
+The Users page is admin-only and supports creating customer/agency-owner accounts, editing name/email/username, changing roles, and confirmed deletion. The last admin cannot be removed or demoted. Deletion is blocked when related business history exists rather than cascading through agencies, bookings, or reviews.
+
+### Admin visual design
+
+- **Colors:** deep navy `#0b1120` for the dark canvas, slate surfaces and borders for hierarchy, orange `#f97316` / `#ea580c` for primary actions, and emerald/amber/red badges for state and risk.
+- **Typography:** Inter with system sans-serif fallbacks, configured in [index.css](auto_cars/src/index.css).
+- **Icons:** lightweight outline icons from `lucide-react`, used consistently for navigation and actions.
+- **Reusable controls:** [Input](auto_cars/src/components/ui/Input.tsx), [Select](auto_cars/src/components/ui/Select.tsx), [Card](auto_cars/src/components/ui/Card.tsx), [Badge](auto_cars/src/components/ui/Badge.tsx), and [Modal](auto_cars/src/components/ui/Modal.tsx), alongside the existing [Button](auto_cars/src/components/ui/Button.tsx). These are used in the admin console rather than being showcase-only components.
+
 ## Technical Stack (AI)
 
 | Technology | Used for | Why we chose it |

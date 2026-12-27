@@ -8,6 +8,7 @@ import {
   useLocation,
 } from 'react-router'
 import { AppProvider } from './context/AppProvider'
+import { useApp } from './context/appContext'
 import { Navbar } from './components/layout/Navbar'
 import { Footer } from './components/layout/Footer'
 import { ProtectedRoute } from './components/layout/ProtectedRoute'
@@ -22,6 +23,7 @@ import { PrivacyPage } from './pages/PrivacyPage'
 import { TermsPage } from './pages/TermsPage'
 import { GeneralAssistantPage } from './pages/GeneralAssistantPage'
 import { AgencyDashboardPage } from './pages/AgencyDashboardPage'
+import { AdminPage } from './pages/AdminPage'
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -33,12 +35,18 @@ function ScrollToTop() {
 
 function ShowroomLayout() {
   const { pathname } = useLocation()
+  const { profileSyncError } = useApp()
   const isChatRoute = pathname === '/ai-chat'
 
   return (
     <div className="flex min-h-screen flex-col bg-[#f1f5f9] text-slate-900 transition-colors dark:bg-[#0b1120] dark:text-slate-100">
       <Navbar />
       <main className="flex-1">
+        {profileSyncError && (
+          <div role="alert" className="mx-auto mt-4 max-w-7xl px-4 text-sm text-red-700 sm:px-6 lg:px-8 dark:text-red-300">
+            {profileSyncError}
+          </div>
+        )}
         <Outlet />
       </main>
       {!isChatRoute && <Footer />}
@@ -68,6 +76,10 @@ function App() {
             </Route>
             <Route element={<ProtectedRoute role="agency_owner" />}>
               <Route path="/agency" element={<AgencyDashboardPage />} />
+            </Route>
+            <Route element={<ProtectedRoute role="admin" />}>
+              <Route path="/admin" element={<AdminPage key="admin-dashboard" />} />
+              <Route path="/admin/users" element={<AdminPage key="admin-users" initialSection="users" />} />
             </Route>
 
             {/* Mandatory Legal Pages */}

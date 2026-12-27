@@ -27,6 +27,7 @@ re:
 migrate:
 	$(PSQL) < migrations/001_vehicle_details.sql
 	$(PSQL) < migrations/002_booking_prices.sql
+	$(PSQL) < migrations/003_audit_events.sql
 
 seed:
 	$(COMPOSE) exec -T api python -m app.scripts.seed

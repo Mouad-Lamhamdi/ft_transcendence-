@@ -11,6 +11,7 @@ from app.services.vehicle_service import find_vehicle
 from app.schemas.review import ReviewCreate, ReviewResponse, ReviewSummary
 from app.services import rate_limit
 from app.services.review_ai import REASONS, analyze_review
+from app.services.audit_service import record_event
 
 router = APIRouter(prefix="/cars/{slug}/reviews", tags=["reviews"])
 
@@ -90,6 +91,16 @@ async def add_review(
     review.moderation_reason = REASONS.get(analysis.category)
 
     try:
+        db.flush()
+        record_event(
+            db,
+            "review.created",
+            f"Review {review.id} submitted",
+            actor_id=user.id,
+            target_type="review",
+            target_id=review.id,
+            metadata={"vehicleId": vehicle_id, "status": review.status},
+        )
         db.commit()
     except IntegrityError:
         db.rollback()

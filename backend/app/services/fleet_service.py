@@ -3,8 +3,9 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models import Agency, Booking, Vehicle
+from app.models import Agency, Booking, User, Vehicle
 from app.schemas.fleet import VehicleCreate, VehicleUpdate
+from app.services.audit_service import record_event
 
 
 def list_vehicles(agency: Agency, db: Session):
@@ -12,11 +13,21 @@ def list_vehicles(agency: Agency, db: Session):
                       .order_by(Vehicle.id)).all()
 
 
-def create_vehicle(agency: Agency, payload: VehicleCreate, db: Session) -> Vehicle:
+def create_vehicle(agency: Agency, payload: VehicleCreate, db: Session, actor: User) -> Vehicle:
     vehicle = Vehicle(agency_id=agency.id, **payload.model_dump(exclude={"city"}),
                       city=payload.city or agency.city)
     db.add(vehicle)
     try:
+        db.flush()
+        record_event(
+            db,
+            "vehicle.created",
+            f"Vehicle {vehicle.id} created",
+            actor_id=actor.id,
+            target_type="vehicle",
+            target_id=vehicle.id,
+            metadata={"agencyId": agency.id},
+        )
         db.commit()
     except IntegrityError as exc:
         db.rollback()
@@ -37,18 +48,39 @@ def _lock_vehicle(agency: Agency, vehicle_id: int, db: Session) -> Vehicle:
     return vehicle
 
 
-def update_vehicle(agency: Agency, vehicle_id: int, payload: VehicleUpdate, db: Session):
+def update_vehicle(
+    agency: Agency, vehicle_id: int, payload: VehicleUpdate, db: Session, actor: User
+):
     vehicle = _lock_vehicle(agency, vehicle_id, db)
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    updates = payload.model_dump(exclude_unset=True)
+    for field, value in updates.items():
         setattr(vehicle, field, value)
+    record_event(
+        db,
+        "vehicle.updated",
+        f"Vehicle {vehicle.id} updated",
+        actor_id=actor.id,
+        target_type="vehicle",
+        target_id=vehicle.id,
+        metadata={"fields": sorted(updates), "agencyId": agency.id},
+    )
     db.commit()
     db.refresh(vehicle)
     return vehicle
 
 
-def delete_vehicle(agency: Agency, vehicle_id: int, db: Session) -> None:
+def delete_vehicle(agency: Agency, vehicle_id: int, db: Session, actor: User) -> None:
     vehicle = _lock_vehicle(agency, vehicle_id, db)
     if db.scalar(select(Booking.id).where(Booking.vehicle_id == vehicle.id).limit(1)) is not None:
         raise HTTPException(409, "Vehicle has booking history. Set isAvailable to false instead.")
+    record_event(
+        db,
+        "vehicle.deleted",
+        f"Vehicle {vehicle.id} deleted",
+        actor_id=actor.id,
+        target_type="vehicle",
+        target_id=vehicle.id,
+        metadata={"agencyId": agency.id},
+    )
     db.delete(vehicle)
     db.commit()

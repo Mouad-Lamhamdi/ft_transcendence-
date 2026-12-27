@@ -19,7 +19,10 @@ function getRecord(value: unknown): Record<string, unknown> {
 
 function normalizeUser(value: unknown): User {
   const user = getRecord(value)
-  const role = user.role === 'agency_owner' ? 'agency_owner' : 'customer'
+  const role =
+    user.role === 'admin' || user.role === 'agency_owner'
+      ? user.role
+      : 'customer'
   const fullName = user.fullName ?? user.full_name ?? user.name
   return {
     id: String(user.id ?? user.user_id ?? ''),

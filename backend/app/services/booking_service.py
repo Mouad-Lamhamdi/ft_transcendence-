@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, contains_eager, selectinload
 
 from app.models import Agency, Booking, User, Vehicle
 from app.schemas.booking import BookingCreate, BookingResponse
+from app.services.audit_service import record_event
 from app.services.vehicle_service import find_vehicle
 
 INSURANCE_PER_DAY = Decimal("14.00")
@@ -69,6 +70,15 @@ def create_booking(payload: BookingCreate, user: User, db: Session) -> BookingRe
     db.add(booking)
     db.flush()
     response = _response(booking)
+    record_event(
+        db,
+        "booking.created",
+        f"Booking {booking.id} created",
+        actor_id=user.id,
+        target_type="booking",
+        target_id=booking.id,
+        metadata={"vehicleId": booking.vehicle_id},
+    )
     db.commit()
     return response
 
@@ -115,5 +125,14 @@ def cancel_booking(booking_id: int, user: User, db: Session) -> BookingResponse:
         raise HTTPException(409, "Cannot cancel a finished rental")
     booking.status = "cancelled"
     response = _response(booking)
+    record_event(
+        db,
+        "booking.cancelled",
+        f"Booking {booking.id} cancelled",
+        actor_id=user.id,
+        target_type="booking",
+        target_id=booking.id,
+        metadata={"customerId": booking.user_id, "vehicleId": booking.vehicle_id},
+    )
     db.commit()
     return response
