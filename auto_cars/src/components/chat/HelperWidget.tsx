@@ -1,5 +1,5 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import {
   ArrowUpRight,
   Bot,
@@ -11,6 +11,7 @@ import {
 import type { ChatMessage as ChatMessageModel } from '../../types'
 import { streamChatReply } from '../../services/chatService'
 import { ChatMessage } from './ChatMessage'
+import { useApp } from '../../context/appContext'
 
 const STARTER_PROMPTS = [
   'Best electric cars available?',
@@ -19,6 +20,8 @@ const STARTER_PROMPTS = [
 ]
 
 export function HelperWidget() {
+  const { isAuthenticated } = useApp()
+  const navigate = useNavigate()
   const [isOpen, setIsOpen] = useState(false)
   const [input, setInput] = useState('')
   const [isStreaming, setIsStreaming] = useState(false)
@@ -60,6 +63,10 @@ export function HelperWidget() {
   const sendPrompt = async (promptText: string) => {
     const trimmed = promptText.trim()
     if (!trimmed || isStreaming) return
+    if (!isAuthenticated) {
+      navigate('/auth', { state: { from: '/' } })
+      return
+    }
 
     const userMsg: ChatMessageModel = {
       id: `u-${Date.now()}`,

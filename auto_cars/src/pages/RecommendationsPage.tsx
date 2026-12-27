@@ -1,32 +1,40 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2, RefreshCw, Sparkles } from 'lucide-react'
+import { CheckCircle2, CircleAlert, RefreshCw, Sparkles } from 'lucide-react'
 import type { CarRecommendation } from '../types'
 import { fetchRecommendations } from '../services/recService'
+import { getApiErrorMessage } from '../services/api'
 import { CarCard } from '../components/ui/CarCard'
 import { SkeletonGrid } from '../components/ui/Skeleton'
 
 export function RecommendationsPage() {
   const [items, setItems] = useState<CarRecommendation[]>([])
-  const [seed, setSeed] = useState(0)
+  const [reloadKey, setReloadKey] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
-    fetchRecommendations(seed, controller.signal)
+    fetchRecommendations(controller.signal)
       .then((data) => {
         if (!controller.signal.aborted) {
           setItems(data)
-          setIsLoading(false)
         }
       })
-      .catch(() => {
+      .catch((requestError: unknown) => {
+        if (!controller.signal.aborted) {
+          setError(getApiErrorMessage(requestError, 'Could not load recommendations.'))
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoading(false)
       })
     return () => controller.abort()
-  }, [seed])
+  }, [reloadKey])
 
   const handleRefresh = () => {
+    setError(null)
     setIsLoading(true)
-    setSeed((prev) => prev + 1)
+    setReloadKey((prev) => prev + 1)
   }
 
   return (
@@ -38,9 +46,7 @@ export function RecommendationsPage() {
             Recommendations
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            {seed % 2 === 1
-              ? 'Ranked by daily value and budget efficiency.'
-              : 'Ranked by overall match score across efficiency, rating, and availability.'}
+            Picks generated for your account.
           </p>
         </div>
 
@@ -57,8 +63,17 @@ export function RecommendationsPage() {
 
       {/* Recommendations Grid */}
       <div className="mt-8">
-        {isLoading ? (
+        {error ? (
+          <div role="alert" className="flex items-start gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-700 dark:text-rose-300">
+            <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" />
+            <p>{error}</p>
+          </div>
+        ) : isLoading ? (
           <SkeletonGrid count={6} />
+        ) : items.length === 0 ? (
+          <p className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600 dark:border-slate-800 dark:bg-[#111827] dark:text-slate-300">
+            No recommendations are available right now.
+          </p>
         ) : (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((rec) => (

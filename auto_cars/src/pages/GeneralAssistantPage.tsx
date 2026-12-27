@@ -11,10 +11,7 @@ import {
   Square,
   User,
 } from 'lucide-react'
-import {
-  streamAssistantReply,
-  type AssistantTurn,
-} from '../services/assistantService'
+import { streamAssistantReply } from '../services/assistantService'
 
 interface VoiceRecognitionAlternative {
   transcript: string
@@ -56,7 +53,9 @@ declare global {
   }
 }
 
-interface Message extends AssistantTurn {
+interface Message {
+  role: 'user' | 'assistant'
+  content: string
   id: string
   error?: string
 }
@@ -235,13 +234,6 @@ export function GeneralAssistantPage() {
 
     const userMessage = createMessage('user', content)
     const assistantMessage = createMessage('assistant', '')
-    const conversation: AssistantTurn[] = [...messages, userMessage]
-      .filter((message) => message.content.trim())
-      .map(({ role, content: messageContent }) => ({
-        role,
-        content: messageContent,
-      }))
-
     setMessages((previous) => [...previous, userMessage, assistantMessage])
     setInput('')
     setError(null)
@@ -252,7 +244,7 @@ export function GeneralAssistantPage() {
     abortRef.current = controller
 
     try {
-      await streamAssistantReply(conversation, {
+      await streamAssistantReply(content, {
         signal: controller.signal,
         onToken: (token) => {
           setMessages((previous) =>

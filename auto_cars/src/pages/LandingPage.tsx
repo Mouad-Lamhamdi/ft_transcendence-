@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Bot,
   CarFront,
+  CircleAlert,
   ShieldCheck,
 } from 'lucide-react'
 import type { Car } from '../types'
@@ -11,24 +12,32 @@ import { fetchCars } from '../services/carService'
 import { CarCard } from '../components/ui/CarCard'
 import { SkeletonGrid } from '../components/ui/Skeleton'
 import { HelperWidget } from '../components/chat/HelperWidget'
+import { getApiErrorMessage } from '../services/api'
 
 export function LandingPage() {
   const [featuredCars, setFeaturedCars] = useState<Car[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
     fetchCars(controller.signal)
       .then((cars) => {
-        setFeaturedCars(cars.filter((c) => c.featured).slice(0, 3))
+        const featured = cars.filter((car) => car.featured)
+        setFeaturedCars((featured.length ? featured : cars).slice(0, 3))
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setLoadError(getApiErrorMessage(error, 'Could not load featured cars.'))
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) setIsLoading(false)
       })
     return () => controller.abort()
   }, [])
+
+  const highlightCar = featuredCars[0]
 
   return (
     <div className="relative">
@@ -80,29 +89,41 @@ export function LandingPage() {
           <div className="lg:col-span-5">
             <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white p-2 shadow-2xl shadow-slate-900/10 dark:border-slate-800 dark:bg-[#111827] dark:shadow-black/50">
               <div className="relative aspect-[16/11] overflow-hidden rounded-2xl bg-slate-900">
-                <img
-                  src="https://images.unsplash.com/photo-1614200187524-dc4b892acf16?auto=format&fit=crop&w=1200&q=85"
-                  alt="Porsche Taycan 4S flagship electric vehicle"
-                  className="h-full w-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0b1120]/90 via-transparent to-transparent" />
-                <div className="absolute right-4 bottom-4 left-4 flex items-end justify-between gap-4">
-                  <div>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                      Available Now
-                    </span>
-                    <h2 className="mt-2 text-lg font-bold text-white">
-                      Porsche Taycan 4S
-                    </h2>
-                    <p className="text-xs text-slate-300">
-                      Electric Luxury · 536 hp · 800V Fast Charge
-                    </p>
+                {highlightCar ? (
+                  <>
+                    <img
+                      src={highlightCar.image}
+                      alt={highlightCar.name}
+                      className="h-full w-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0b1120]/90 via-transparent to-transparent" />
+                    <div className="absolute right-4 bottom-4 left-4 flex items-end justify-between gap-4">
+                      <div>
+                        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white ${highlightCar.status === 'Available' ? 'bg-emerald-500' : 'bg-rose-500'}`}>
+                          {highlightCar.status}
+                        </span>
+                        <h2 className="mt-2 text-lg font-bold text-white">
+                          {highlightCar.name}
+                        </h2>
+                        <p className="text-xs text-slate-300">
+                          {highlightCar.category} · {highlightCar.horsepower} hp
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-2xl font-extrabold text-white">
+                          ${highlightCar.pricePerDay}
+                        </p>
+                        <p className="text-[11px] text-slate-300">per day</p>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex h-full items-center justify-center px-6 text-center text-sm text-slate-300">
+                    {isLoading
+                      ? 'Loading showroom vehicles…'
+                      : 'No vehicles are available to feature right now.'}
                   </div>
-                  <div className="text-right">
-                    <p className="text-2xl font-extrabold text-white">$185</p>
-                    <p className="text-[11px] text-slate-300">per day</p>
-                  </div>
-                </div>
+                )}
               </div>
 
               <div className="mt-2 flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3 dark:bg-[#0f172a]">
@@ -110,12 +131,14 @@ export function LandingPage() {
                   <ShieldCheck className="h-4 w-4 text-emerald-500" />
                   <span>Full insurance & instant cancellation included</span>
                 </div>
-                <Link
-                  to="/cars/porsche-taycan-4s"
-                  className="text-xs font-semibold text-orange-500 hover:text-orange-400"
-                >
-                  Inspect →
-                </Link>
+                {highlightCar && (
+                  <Link
+                    to={`/cars/${highlightCar.id}`}
+                    className="text-xs font-semibold text-orange-500 hover:text-orange-400"
+                  >
+                    Inspect →
+                  </Link>
+                )}
               </div>
             </div>
           </div>
@@ -143,7 +166,12 @@ export function LandingPage() {
           </Link>
         </div>
 
-        {isLoading ? (
+        {loadError ? (
+          <div role="alert" className="flex items-start gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-700 dark:text-rose-300">
+            <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" />
+            <p>{loadError}</p>
+          </div>
+        ) : isLoading ? (
           <SkeletonGrid count={3} />
         ) : (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">

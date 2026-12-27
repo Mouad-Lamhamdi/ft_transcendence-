@@ -1,5 +1,5 @@
 export interface RagCitation {
-  carId: string
+  carId?: string
   title: string
   snippet: string
   score: number

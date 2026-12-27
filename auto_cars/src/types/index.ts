@@ -1,4 +1,5 @@
 export type * from './car'
 export type * from './chat'
 export type * from './recommendation'
+export type * from './review'
 export type * from './user'

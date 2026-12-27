@@ -1,49 +1,49 @@
 import { API_BASE_URL, TOKEN_STORAGE_KEY } from './api'
-
-export interface AssistantTurn {
-  role: 'user' | 'assistant'
-  content: string
-}
+import { readServerSentEvents } from './sseService'
 
 export async function streamAssistantReply(
-  messages: AssistantTurn[],
+  message: string,
   options: {
     signal: AbortSignal
     onToken: (token: string) => void
   },
 ): Promise<void> {
   const token = localStorage.getItem(TOKEN_STORAGE_KEY)
-  const response = await fetch(`${API_BASE_URL}/assistant/chat/stream`, {
+  const response = await fetch(`${API_BASE_URL}/ai/playground`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Accept: 'text/plain',
+      Accept: 'text/event-stream',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: JSON.stringify({ messages }),
+    body: JSON.stringify({ message }),
     signal: options.signal,
   })
 
-  if (!response.ok) {
-    const details = await response.text()
-    throw new Error(details || `Assistant request failed (${response.status}).`)
-  }
+  await readServerSentEvents(response, ({ event, data }) => {
+    let payload: unknown = data
+    try {
+      payload = JSON.parse(data)
+    } catch {
+      // Token event payloads may be plain text.
+    }
 
-  if (!response.body) {
-    throw new Error('The assistant response did not include a readable stream.')
-  }
-
-  const reader = response.body.getReader()
-  const decoder = new TextDecoder()
-
-  while (true) {
-    const { value, done } = await reader.read()
-    if (done) break
-
-    const token = decoder.decode(value, { stream: true })
-    if (token) options.onToken(token)
-  }
-
-  const remaining = decoder.decode()
-  if (remaining) options.onToken(remaining)
+    const record =
+      payload && typeof payload === 'object'
+        ? (payload as Record<string, unknown>)
+        : {}
+    const eventType = String(record.type ?? record.event ?? event).toLowerCase()
+    if (eventType === 'error') {
+      const message =
+        record.message ?? record.detail ?? record.error ?? 'The assistant request failed.'
+      throw new Error(typeof message === 'string' ? message : 'The assistant request failed.')
+    }
+    if (eventType === 'token') {
+      const content =
+        typeof payload === 'string'
+          ? payload
+          : record.token ?? record.content ?? record.text ?? record.delta ?? record.data
+      if (typeof content === 'string') options.onToken(content)
+    }
+  })
 }

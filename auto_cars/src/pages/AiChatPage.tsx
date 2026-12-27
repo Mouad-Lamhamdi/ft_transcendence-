@@ -23,62 +23,17 @@ function createInitialThreads(): ChatThread[] {
   const now = new Date().toISOString()
   return [
     {
-      id: 'thread-ev-search',
-      title: 'Electric Showroom Picks',
+      id: 'thread-new',
+      title: 'New Conversation',
       updatedAt: now,
-      messages: [
-        {
-          id: 'init-u1',
-          role: 'user',
-          content: 'Which electric cars are available right now?',
-          createdAt: now,
-        },
-        {
-          id: 'init-a1',
-          role: 'assistant',
-          content:
-            'We currently have two flagship electric vehicles ready for immediate pickup:\n\n' +
-            '1. **Tesla Model 3 Long Range ($95/day)** — Up to 629 km WLTP range, Autopilot suite, and exceptional everyday value.\n' +
-            '2. **Porsche Taycan 4S ($185/day)** — 536 hp dual-motor AWD with 800V ultra-fast charging and our highest driver satisfaction rating (4.9★).\n\n' +
-            'Click either citation chip below to inspect specs or calculate trip pricing.',
-          createdAt: now,
-          citations: [
-            {
-              carId: 'tesla-model-3-lr',
-              title: 'Tesla Model 3 Long Range',
-              snippet: '$95/day · 629 km WLTP',
-              score: 0.96,
-            },
-            {
-              carId: 'porsche-taycan-4s',
-              title: 'Porsche Taycan 4S',
-              snippet: '$185/day · 536 hp AWD',
-              score: 0.93,
-            },
-          ],
-        },
-      ],
-    },
-    {
-      id: 'thread-budget',
-      title: 'Budget Weekend Rentals',
-      updatedAt: now,
-      messages: [
-        {
-          id: 'init-welcome-2',
-          role: 'assistant',
-          content:
-            'Ask me about affordable cars under **$100/day**, fuel efficiency, or manual vs. automatic availability.',
-          createdAt: now,
-        },
-      ],
+      messages: [],
     },
   ]
 }
 
 export function AiChatPage() {
   const [threads, setThreads] = useState<ChatThread[]>(createInitialThreads)
-  const [activeThreadId, setActiveThreadId] = useState<string>('thread-ev-search')
+  const [activeThreadId, setActiveThreadId] = useState<string>('thread-new')
   const [input, setInput] = useState('')
   const [isStreaming, setIsStreaming] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -124,15 +79,7 @@ export function AiChatPage() {
       id: newId,
       title: 'New Conversation',
       updatedAt: new Date().toISOString(),
-      messages: [
-        {
-          id: `welcome-${Date.now()}`,
-          role: 'assistant',
-          content:
-            'Hi! I am your **Auto Cars RAG Assistant**. Tell me your budget, trip distance, or preferred vehicle style, and I will cite live matches from the showroom.',
-          createdAt: new Date().toISOString(),
-        },
-      ],
+      messages: [],
     }
     setThreads((prev) => [newThread, ...prev])
     setActiveThreadId(newId)
@@ -150,15 +97,7 @@ export function AiChatPage() {
           id: `thread-${Date.now()}`,
           title: 'New Conversation',
           updatedAt: new Date().toISOString(),
-          messages: [
-            {
-              id: `welcome-${Date.now()}`,
-              role: 'assistant',
-              content:
-                'Fresh thread started. Ask anything about our fleet, pricing, or live availability!',
-              createdAt: new Date().toISOString(),
-            },
-          ],
+          messages: [],
         }
         setActiveThreadId(fallback.id)
         return [fallback]

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   ChevronDown,
+  CircleAlert,
   Fuel,
   Gauge,
   RotateCcw,
@@ -13,7 +14,7 @@ import { CarCard } from '../components/ui/CarCard'
 import { Button } from '../components/ui/Button'
 import { Pagination } from '../components/ui/Pagination'
 import { SkeletonGrid } from '../components/ui/Skeleton'
-import { useApp } from '../context/appContext'
+import { getApiErrorMessage } from '../services/api'
 
 const PAGE_SIZE = 6
 
@@ -32,10 +33,10 @@ const TRANSMISSION_OPTIONS: Array<TransmissionType | 'All'> = [
 ]
 
 export function CatalogPage() {
-  const { publishedCars } = useApp()
   const [cars, setCars] = useState<Car[]>([])
   const [filters, setFilters] = useState<CarFilters>(INITIAL_FILTERS)
   const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [currentPage, setCurrentPage] = useState(1)
 
   useEffect(() => {
@@ -43,9 +44,12 @@ export function CatalogPage() {
 
     fetchCars(controller.signal)
       .then((data) => {
-        setCars(data)
+        if (!controller.signal.aborted) setCars(data)
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setLoadError(getApiErrorMessage(error, 'Could not load the car catalog.'))
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) {
@@ -56,13 +60,9 @@ export function CatalogPage() {
     return () => controller.abort()
   }, [])
 
-  const catalogCars = useMemo(
-    () => [...publishedCars, ...cars.filter((car) => !publishedCars.some((item) => item.id === car.id))],
-    [cars, publishedCars],
-  )
   const filteredCars = useMemo(
-    () => filterAndSortCars(catalogCars, filters),
-    [catalogCars, filters],
+    () => filterAndSortCars(cars, filters),
+    [cars, filters],
   )
   const pageCount = Math.ceil(filteredCars.length / PAGE_SIZE)
   const activePage = Math.min(currentPage, Math.max(pageCount, 1))
@@ -109,7 +109,7 @@ export function CatalogPage() {
           >
             {isLoading
               ? 'Loading vehicles…'
-              : `Showing ${filteredCars.length} of ${catalogCars.length} vehicles`}
+              : `Showing ${filteredCars.length} vehicles`}
           </p>
           {hasActiveFilters && (
             <Button
@@ -235,7 +235,12 @@ export function CatalogPage() {
       </section>
 
       <div className="mt-8">
-        {isLoading ? (
+        {loadError ? (
+          <div role="alert" className="flex items-start gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-700 dark:text-rose-300">
+            <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" />
+            <p>{loadError}</p>
+          </div>
+        ) : isLoading ? (
           <SkeletonGrid count={6} />
         ) : filteredCars.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center dark:border-slate-700 dark:bg-[#111827]">

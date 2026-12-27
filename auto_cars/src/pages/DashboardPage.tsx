@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import {
   Calendar,
@@ -12,12 +13,31 @@ import {
   XCircle,
 } from 'lucide-react'
 import { useApp } from '../context/appContext'
+import type { User } from '../types'
+import { fetchCurrentUser } from '../services/authService'
+import { getApiErrorMessage } from '../services/api'
 
 export function DashboardPage() {
   const { user, bookings, cancelBooking, logout } = useApp()
+  const [profile, setProfile] = useState<User | null>(user)
+  const [profileError, setProfileError] = useState<string | null>(null)
   const navigate = useNavigate()
   const location = useLocation()
   const justBooked = (location.state as { justBooked?: string } | null)?.justBooked
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetchCurrentUser(controller.signal)
+      .then((currentUser) => {
+        if (!controller.signal.aborted) setProfile(currentUser)
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setProfileError(getApiErrorMessage(error, 'Could not load your profile.'))
+        }
+      })
+    return () => controller.abort()
+  }, [])
 
   const activeBookings = bookings.filter((b) => b.status !== 'Cancelled')
   const cancelledBookings = bookings.filter((b) => b.status === 'Cancelled')
@@ -62,6 +82,12 @@ export function DashboardPage() {
         </div>
       )}
 
+      {profileError && (
+        <p role="alert" className="mt-6 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-700 dark:text-rose-300">
+          {profileError}
+        </p>
+      )}
+
       {/* Main Grid */}
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Profile Sidebar */}
@@ -73,7 +99,7 @@ export function DashboardPage() {
               </div>
               <div className="min-w-0">
                 <h2 className="truncate text-lg font-bold text-slate-900 dark:text-white">
-                  {user?.fullName ?? 'Member'}
+                  {profile?.fullName || user?.fullName || 'Member'}
                 </h2>
                 <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-orange-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-orange-600 dark:text-orange-400">
                   <Sparkles className="h-3 w-3" />
@@ -85,11 +111,13 @@ export function DashboardPage() {
             <div className="mt-6 space-y-3 border-t border-slate-200 pt-5 text-sm dark:border-slate-800">
               <div className="flex items-center gap-2.5 text-slate-600 dark:text-slate-300">
                 <Mail className="h-4 w-4 text-orange-500" />
-                <span className="truncate">{user?.email}</span>
+                <span className="truncate">{profile?.email || user?.email}</span>
               </div>
               <div className="flex items-center gap-2.5 text-slate-600 dark:text-slate-300">
                 <ShieldCheck className="h-4 w-4 text-emerald-500" />
-                <span>Member since {user?.memberSince ?? '2026'}</span>
+                <span>
+                  {profile?.memberSince ? `Member since ${profile.memberSince}` : 'Auto Cars member'}
+                </span>
               </div>
             </div>
 

@@ -1,15 +1,14 @@
 import { type FormEvent, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import {
-  Building2,
   CarFront,
   Loader2,
   Lock,
   Mail,
   User as UserIcon,
 } from 'lucide-react'
-import type { UserRole } from '../types'
 import { useApp } from '../context/appContext'
+import { getApiErrorMessage } from '../services/api'
 
 type AuthMode = 'login' | 'signup'
 
@@ -28,7 +27,6 @@ export function AuthPage() {
     (location.state as { from?: string } | null)?.from || '/dashboard'
 
   const [mode, setMode] = useState<AuthMode>('login')
-  const [role, setRole] = useState<UserRole>('customer')
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -62,7 +60,7 @@ export function AuthPage() {
       if (mode === 'login') {
         user = await login({ email, password })
       } else {
-        user = await register({ fullName, email, password, role })
+        user = await register({ fullName, email, password })
       }
       const destination =
         redirectTo === '/dashboard' || redirectTo === '/agency'
@@ -71,8 +69,8 @@ export function AuthPage() {
             : '/dashboard'
           : redirectTo
       navigate(destination, { replace: true })
-    } catch {
-      setSubmitError('Authentication failed. Please double-check your credentials.')
+    } catch (error) {
+      setSubmitError(getApiErrorMessage(error, 'Authentication failed. Please try again.'))
     } finally {
       setIsSubmitting(false)
     }
@@ -130,34 +128,6 @@ export function AuthPage() {
 
         {/* Form */}
         <form onSubmit={(e) => void handleSubmit(e)} noValidate className="mt-6 space-y-4">
-          {mode === 'signup' && (
-            <div>
-              <label
-                htmlFor="auth-role"
-                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
-              >
-                I am signing up as
-              </label>
-              <div className="relative mt-1.5">
-                <Building2 className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <select
-                  id="auth-role"
-                  value={role}
-                  onChange={(event) => setRole(event.target.value as UserRole)}
-                  className="w-full cursor-pointer appearance-none rounded-xl border border-slate-200 bg-slate-50 py-2.5 pr-3 pl-9 text-sm text-slate-900 focus:border-orange-500 focus:outline-none dark:border-slate-700 dark:bg-[#0b1120] dark:text-white"
-                >
-                  <option value="customer">Customer</option>
-                  <option value="agency_owner">Agency owner</option>
-                </select>
-              </div>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                {role === 'agency_owner'
-                  ? 'Manage agency listings and reservations.'
-                  : 'Browse the fleet and manage car bookings.'}
-              </p>
-            </div>
-          )}
-
           {mode === 'signup' && (
             <div>
               <label
