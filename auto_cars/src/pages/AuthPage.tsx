@@ -86,7 +86,21 @@ export function AuthPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-md flex-col justify-center px-4 py-14 sm:px-6">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-[#f1f5f9] px-4 py-10 text-slate-900 transition-colors dark:bg-[#0b1120] dark:text-slate-100 sm:px-6">
+      <Link
+        to="/"
+        className="mb-6 inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-slate-700 transition-colors hover:text-orange-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:text-slate-200"
+      >
+        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-500 text-white shadow-lg shadow-orange-500/25">
+          <CarFront className="h-5 w-5" />
+        </span>
+        <span>
+          Auto <span className="text-orange-500">Cars</span>
+        </span>
+        <span className="ml-2 font-normal text-slate-500 dark:text-slate-400">
+          Back to showroom
+        </span>
+      </Link>
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-7 shadow-xl shadow-slate-900/5 dark:border-slate-800/90 dark:bg-[#111827] dark:shadow-black/40">
         {/* Brand Header */}
         <div className="flex flex-col items-center text-center">
@@ -261,6 +275,6 @@ export function AuthPage() {
           .
         </p>
       </div>
-    </div>
+    </main>
   )
 }
