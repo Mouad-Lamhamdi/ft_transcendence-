@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     APP_ENV: str = "development"
     DATABASE_URL: str = "postgresql://location_user:location_pass@localhost:5432/location_auto"
     SECRET_KEY: SecretStr = Field(min_length=1)
+    ADMIN_EMAIL: str = ""
+    ADMIN_PASSWORD: SecretStr = SecretStr("")
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=30, gt=0)
     FRONTEND_ORIGIN: str = Field(

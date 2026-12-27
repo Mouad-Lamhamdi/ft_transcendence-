@@ -1,12 +1,46 @@
+from unittest.mock import patch
+
+from pydantic import SecretStr
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
+from app.core.security import verify_password
 from app.models import Agency, User, Vehicle
 from app.scripts.seed import AGENCIES, VEHICLES, seed_agencies, seed_vehicles
+from app.scripts.seed_admin import seed_admin
 from test_api import ApiCase
 
 
 class SeedTests(ApiCase):
+    def test_admin_seed_skips_blank_settings(self):
+        with Session(self.engine) as db:
+            for email, password in [(" ", "sample-password"), ("admin@example.com", "  ")]:
+                with patch.multiple(get_settings(), ADMIN_EMAIL=email,
+                                    ADMIN_PASSWORD=SecretStr(password)):
+                    seed_admin(db)
+            self.assertIsNone(db.scalar(select(User)))
+
+    def test_admin_seed_creates_once_and_preserves_existing_password(self):
+        with Session(self.engine) as db, patch.multiple(
+            get_settings(), ADMIN_EMAIL="admin@example.com",
+            ADMIN_PASSWORD=SecretStr("sample-password"),
+        ):
+            seed_admin(db)
+            user = db.scalars(select(User)).one()
+            self.assertEqual(user.role, "admin")
+            original = user.hashed_password
+            self.assertTrue(verify_password("sample-password", original))
+
+            user.role = "customer"
+            db.commit()
+            get_settings().ADMIN_PASSWORD = SecretStr("different-password")
+            seed_admin(db)
+            seed_admin(db)
+            user = db.scalars(select(User)).one()
+            self.assertEqual(user.role, "admin")
+            self.assertEqual(user.hashed_password, original)
+
     def test_repeat_and_conflicting_owners(self):
         with Session(self.engine) as db:
             self.assertEqual(seed_vehicles(db, seed_agencies(db)), (len(VEHICLES), 0))
