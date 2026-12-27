@@ -1,11 +1,14 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import {
+  ArrowLeft,
   CarFront,
   Loader2,
   Lock,
   Mail,
+  Moon,
   User as UserIcon,
+  Sun,
 } from 'lucide-react'
 import { useApp } from '../context/appContext'
 import { getApiErrorMessage } from '../services/api'
@@ -19,7 +22,7 @@ interface FieldErrors {
 }
 
 export function AuthPage() {
-  const { login, register } = useApp()
+  const { login, register, isAuthenticated, user, theme, toggleTheme } = useApp()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -33,6 +36,11 @@ export function AuthPage() {
   const [errors, setErrors] = useState<FieldErrors>({})
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  useEffect(() => {
+    if (!isAuthenticated || !user) return
+    navigate(user.role === 'agency_owner' ? '/agency' : '/dashboard', { replace: true })
+  }, [isAuthenticated, navigate, user])
 
   const validate = (): boolean => {
     const next: FieldErrors = {}
@@ -83,8 +91,32 @@ export function AuthPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-md flex-col justify-center px-4 py-14 sm:px-6">
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-7 shadow-xl shadow-slate-900/5 dark:border-slate-800/90 dark:bg-[#111827] dark:shadow-black/40">
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-50 px-4 py-10 text-slate-900 sm:px-6 dark:bg-[#0b1120] dark:text-slate-100">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-40 left-1/2 h-[500px] w-[800px] -translate-x-1/2 rounded-full bg-orange-500/10 blur-3xl"
+      />
+
+      <div className="absolute top-5 right-5 left-5 flex items-center justify-between">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-slate-600 transition-colors hover:text-orange-500 dark:text-slate-300 dark:hover:text-orange-400"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>Back to website</span>
+        </Link>
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-amber-500 shadow-sm transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-amber-400"
+        >
+          {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+        </button>
+      </div>
+
+      <div className="relative w-full max-w-md">
+      <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white p-7 shadow-2xl shadow-slate-900/10 sm:p-8 dark:border-slate-800/90 dark:bg-[#111827] dark:shadow-black/40">
         {/* Brand Header */}
         <div className="flex flex-col items-center text-center">
           <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-500 text-white shadow-lg shadow-orange-500/25">
@@ -230,6 +262,7 @@ export function AuthPage() {
           .
         </p>
       </div>
-    </div>
+      </div>
+    </main>
   )
 }
