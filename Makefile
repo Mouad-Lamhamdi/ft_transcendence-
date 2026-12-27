@@ -2,6 +2,7 @@ MKCERT ?= $(shell command -v mkcert || printf '%s' "$(HOME)/.local/bin/mkcert")
 
 all: .env certs
 	docker compose up --build -d
+	docker compose wait init
 
 .env:
 	cp .env.example .env
@@ -32,7 +33,8 @@ restore:
 
 status:
 	docker compose ps
-	@curl --insecure --fail --silent --show-error https://localhost:8443/health
-	@curl --insecure --fail --silent --show-error https://localhost:8443/api/v1/ollama/health
+	@curl --insecure --fail --silent --show-error --max-time 10 https://localhost:8443/status >/dev/null
+	@curl --insecure --fail --silent --show-error --max-time 10 https://localhost:8443/health
+	@curl --insecure --fail --silent --show-error --max-time 10 https://localhost:8443/api/v1/ollama/health
 
 .PHONY: all certs install-mkcert down logs backup restore status

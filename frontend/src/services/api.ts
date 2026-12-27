@@ -7,7 +7,8 @@ export const PUBLISHED_CARS_STORAGE_KEY = 'auto_cars_published_cars'
 export const THEME_STORAGE_KEY = 'auto_cars_theme'
 
 export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL?.trim() || 'http://localhost:8000/api/v1'
+  import.meta.env.VITE_API_BASE_URL?.trim() ||
+  'https://localhost:8443/api/v1'
 
 export const USE_LIVE_API = Boolean(import.meta.env.VITE_API_BASE_URL?.trim())
 

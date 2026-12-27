@@ -1,3 +1,15 @@
+x-backend-environment: &backend-environment
+  DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+  SECRET_KEY: ${SECRET_KEY}
+  OLLAMA_URL: http://ollama:11434
+  OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:1b}
+  EMBEDDING_MODEL: ${OLLAMA_EMBEDDING_MODEL:-all-minilm}
+  EMBEDDING_DIM: ${EMBEDDING_DIM:-384}
+  LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-120}
+  AI_REQUESTS_PER_MINUTE: ${AI_REQUESTS_PER_MINUTE:-10}
+  AI_DAILY_TOKEN_BUDGET: ${AI_DAILY_TOKEN_BUDGET:-60000}
+  FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-https://localhost:8443}
+
 services:
   nginx:
     build:
@@ -16,17 +28,32 @@ services:
 
   backend:
     build: ./backend
-    environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
-      SECRET_KEY: ${SECRET_KEY}
-      OLLAMA_URL: http://ollama:11434
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:1b}
+    environment: *backend-environment
     depends_on:
       db:
         condition: service_healthy
       ollama-init:
         condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     restart: unless-stopped
+
+  init:
+    build: ./backend
+    environment: *backend-environment
+    command:
+      - /bin/sh
+      - -c
+      - python -m app.scripts.seed && python -m app.scripts.ingest
+    depends_on:
+      backend:
+        condition: service_healthy
+      ollama-init:
+        condition: service_completed_successfully
+    restart: "no"
 
   db:
     image: pgvector/pgvector:pg17
@@ -60,8 +87,9 @@ services:
     environment:
       OLLAMA_HOST: http://ollama:11434
       OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:1b}
+      OLLAMA_EMBEDDING_MODEL: ${OLLAMA_EMBEDDING_MODEL:-all-minilm}
     entrypoint: ["/bin/sh", "-c"]
-    command: ["ollama pull \"$${OLLAMA_MODEL}\""]
+    command: ["ollama pull \"$${OLLAMA_MODEL}\" && ollama pull \"$${OLLAMA_EMBEDDING_MODEL}\""]
     depends_on:
       ollama:
         condition: service_healthy

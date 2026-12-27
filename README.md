@@ -16,7 +16,8 @@ make all
 ```
 
 This starts the frontend, backend, PostgreSQL with pgvector, Ollama, and the
-automatic backup service. The application is available at:
+automatic backup service. It also waits for the database seed and AI ingestion
+to complete. The application is available at:
 
 - `https://localhost:8443`
 - Status page: `https://localhost:8443/status`
@@ -24,6 +25,12 @@ automatic backup service. The application is available at:
 
 `mkcert` creates a certificate signed by a locally trusted certificate
 authority. Run `mkcert -install` once, or let `make certs` do it.
+
+Run the service checks:
+
+```bash
+make status
+```
 
 ## Run in the background
 
