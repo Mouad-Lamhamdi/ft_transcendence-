@@ -1,7 +1,7 @@
 MKCERT ?= $(shell command -v mkcert || printf '%s' "$(HOME)/.local/bin/mkcert")
 
 all: .env certs
-	docker compose up --build
+	docker compose up --build -d
 	docker compose wait init
 	docker compose exec -T backend python -m app.scripts.seed
 
