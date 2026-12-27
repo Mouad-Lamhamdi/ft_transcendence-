@@ -22,6 +22,17 @@ class LLMError(Exception):
 
 CHAT_URL = f"{settings.OLLAMA_BASE_URL}/api/chat"
 
+
+async def is_online() -> bool:
+    """True if Ollama answers."""
+    try:
+        async with httpx.AsyncClient(timeout=5) as client:
+            response = await client.get(f"{settings.OLLAMA_BASE_URL}/api/tags")
+    except httpx.HTTPError:
+        return False
+    return response.status_code == 200
+
+
 def check_for_error(status_code: int, body: dict) -> None:
     """Turn an Ollama error response into an LLMError."""
     if status_code != 200:

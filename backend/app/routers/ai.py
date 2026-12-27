@@ -6,7 +6,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.ai.deps import get_current_user_id
-from app.ai.llm_client import LLMError, stream_chat
+from app.ai.llm_client import LLMError, is_online, stream_chat
 from app.core.database import get_db
 from app.schemas.ai import AssistantRequest, ChatRequest, PromptRequest
 from app.services import rag, rate_limit, recommendations
@@ -22,6 +22,14 @@ def check_quota(db: Session, user_id: int) -> None:
 
 
 ChatUser = Annotated[int, Depends(get_current_user_id)]
+
+
+@router.get("/ollama/health")
+async def ollama_health() -> dict[str, str]:
+    """Used by the status page."""
+    if not await is_online():
+        raise HTTPException(status_code=503, detail="Ollama is not available.")
+    return {"status": "ok"}
 
 
 def sse(event: str, data) -> str:

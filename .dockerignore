@@ -1,0 +1,9 @@
+.git/
+.env
+.env.*
+certs/
+backend/.venv/
+backend/__pycache__/
+backend/**/*.py[cod]
+auto_cars/node_modules/
+auto_cars/dist/

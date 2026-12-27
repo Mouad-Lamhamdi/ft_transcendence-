@@ -2,6 +2,42 @@
 
 Auto Cars uses a React frontend, FastAPI and PostgreSQL with pgvector. It includes accounts, a public vehicle catalog, customer bookings and agency fleet management.
 
+## Start the whole project
+
+You need Docker with Compose, Make and OpenSSL. On a Mac, also install `mkcert`. On Linux, `make` downloads it. The first start downloads several GB, so it takes some time.
+
+```sh
+make
+```
+
+This starts the website, the API, PostgreSQL, Ollama and the daily backup. It also creates `.env` and the HTTPS certificate, adds the demo cars and prepares the AI documents.
+
+| Page | Address |
+| --- | --- |
+| Website | https://localhost:8443 |
+| Service status | https://localhost:8443/status |
+| Health check | https://localhost:8443/health |
+
+`make status` checks every service, `make logs` shows the logs and `make down` stops everything.
+
+### Backups and recovery
+
+A backup of the database is made every day at 02:00 UTC in `backups/`, and kept for seven days. To make one now, run `make backup`.
+
+To restore a backup, stop the API, restore the file, then start again:
+
+```sh
+docker compose stop backend
+make restore FILE=backups/<file>.dump
+make
+```
+
+Restoring replaces the current data.
+
+# Development setup
+
+The next sections run the backend and the website separately, without HTTPS.
+
 ## Start a fresh backend
 
 Install Docker with Compose, Make, OpenSSL and curl. Start Docker and make sure ports 5432 and 8000 are free. From the repository root, run the following in a fresh checkout.

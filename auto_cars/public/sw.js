@@ -30,6 +30,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
 
   if (request.method !== 'GET' || url.origin !== self.location.origin) return
+  if (['/status', '/health'].includes(url.pathname)) return
 
   if (request.mode === 'navigate') {
     event.respondWith(
