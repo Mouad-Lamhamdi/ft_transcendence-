@@ -1,6 +1,30 @@
-# AI part
+# Auto Cars
 
-> Copy each section into the matching section of the team's README, then delete this line.
+Auto Cars uses a React frontend, FastAPI and PostgreSQL with pgvector. It includes accounts, a public vehicle catalog, customer bookings and agency fleet management.
+
+## Start a fresh backend
+
+Install Docker with Compose, Make, OpenSSL and curl. Start Docker and make sure ports 5432 and 8000 are free. From the repository root, run the following in a fresh checkout.
+
+```sh
+cd backend
+( set -C && key=$(openssl rand -hex 32) && sed "s/^SECRET_KEY=.*/SECRET_KEY=$key/" .env.example > .env )
+make up
+make ps
+curl -i http://localhost:8000/health
+```
+
+The setup command refuses to overwrite an existing `.env`. Keep the generated key private. Wait for PostgreSQL to become healthy and the API to finish starting. Retry the health check if needed. Expect HTTP 200 and `"database":"connected"`.
+
+Open [Swagger UI](http://localhost:8000/docs). A new database starts empty. Run `make seed` from `backend/` for optional demo data, then visit [the catalog](http://localhost:8000/api/v1/cars). Run `make test` for the PostgreSQL test suite.
+
+**Already have a database volume?** Read the [upgrade instructions](backend/README.md#upgrade-an-existing-database) first. Rebuilding the image alone cannot upgrade existing columns. The [backend guide](backend/README.md) also covers local uv development, authentication, permissions and security follow-ups.
+
+The database image must provide the vector extension. Back up existing volumes before changing images. Startup enables the extension before creating and checking tables.
+
+## Frontend
+
+From the repository root, run `cd auto_cars`, install the locked dependencies with `npm ci`, then run `npm run dev`. Use the origin configured in `backend/.env` (default `http://localhost:5173`). Review `auto_cars/.env.example` for local settings. Keep environment files and personal notes out of Git.
 
 ## Technical Stack (AI)
 
@@ -24,7 +48,7 @@ Prerequisites: Docker, and [Ollama](https://ollama.com) running on the host mach
    ollama pull all-minilm
    ```
 
-2. Copy `backend/.env.example` to `backend/.env` and set `SECRET_KEY`.
+2. Complete the backend setup above and check your Ollama settings in `backend/.env`.
 3. Start the backend, then add the demo cars and create the AI documents:
 
    ```bash
@@ -65,7 +89,7 @@ A user can write one review per car. The dotted lines are links by car slug, wit
 | Recommendations | Suggests cars based on what the user asked in the AI Chat | Hamza (backend), 7vmzvait (page) |
 | Car reviews | The AI finds the sentiment of each review and hides unacceptable ones | Hamza (backend), 7vmzvait (page) |
 
-## Modules (AI): 9 points
+## Proposed AI modules (9 points subject to evaluation)
 
 | Module | Type | Points |
 | --- | --- | --- |

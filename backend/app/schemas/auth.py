@@ -1,11 +1,15 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, EmailStr, Field, SecretStr, StringConstraints
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr, StringConstraints
 
 from app.schemas.user import AuthUser
 
 
 class RegisterRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # Older clients send the database spelling "agency".
+    role: Literal["customer", "agency_owner", "agency"] = "customer"
     full_name: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)
     ] = Field(alias="fullName")

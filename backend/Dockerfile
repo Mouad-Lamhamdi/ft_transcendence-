@@ -11,8 +11,10 @@ COPY pyproject.toml uv.lock ./
 # Install exact locked dependencies into /app/.venv (no project edit needed yet)
 RUN uv sync --frozen --no-dev --no-install-project && test -x /app/.venv/bin/uvicorn
 
-# Copy application code only; .venv and local secrets are excluded by .dockerignore
+# Include the SQL and test suite for reproducible upgrade checks.
 COPY app ./app
+COPY migrations ./migrations
+COPY tests ./tests
 
 # Put the virtualenv on PATH so uvicorn runs directly
 ENV PATH="/app/.venv/bin:$PATH"
