@@ -4,9 +4,9 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.deps import get_current_user, require_role
 from app.models.user import User
-from app.schemas.user import AuthUser, UserResponse, UserUpdate, createUser
+from app.schemas.user import AuthUser, UserResponse, UserRoleUpdate, UserUpdate, createUser
 from app.services.auth_service import user_profile
-from app.services.user_service import create_user, delete_user, list_users, update_user
+from app.services.user_service import create_user, delete_user, list_users, update_user, update_user_role
 
 router = APIRouter(prefix="/users", tags=["users"])
 admin_only = Depends(require_role("admin"))
@@ -37,6 +37,11 @@ def remove_user(
     db: Session = Depends(get_db),
 ):
     return delete_user(user_id, db, current_user)
+
+
+@router.patch("/{user_id}/role", response_model=UserResponse, dependencies=[admin_only])
+def patch_user_role(user_id: int, payload: UserRoleUpdate, db: Session = Depends(get_db)):
+    return update_user_role(user_id, payload, db)
 
 
 @router.patch("/{user_id}", response_model=UserResponse)

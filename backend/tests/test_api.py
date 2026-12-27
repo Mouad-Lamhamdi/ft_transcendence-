@@ -158,6 +158,31 @@ class AuthAndCatalogTests(ApiCase):
         self.assertEqual(self.client.get(users, headers=headers).status_code, 200)
         self.assertEqual(self.client.delete(target, headers=headers).status_code, 204)
 
+    def test_admin_role_updates_and_last_admin_protection(self):
+        alice, admin = self.register("alice")
+        bob, customer = self.register("bob")
+        with Session(self.engine) as db:
+            db.get(User, int(alice["id"])).role = "admin"
+            db.commit()
+
+        me = API + "/users/" + alice["id"]
+        target = API + "/users/" + bob["id"] + "/role"
+        promote = {"role": "admin"}
+        demote = {"role": "customer"}
+        self.assertEqual(self.client.patch(target, json=promote).status_code, 401)
+        self.assertEqual(self.client.patch(target, headers=customer, json=promote).status_code, 403)
+        self.assertEqual(self.client.patch(target, headers=admin, json={"role": "root"}).status_code, 422)
+        missing = API + "/users/999/role"
+        self.assertEqual(self.client.patch(missing, headers=admin, json=promote).status_code, 404)
+        self.assertEqual(self.client.patch(me + "/role", headers=admin, json=demote).status_code, 409)
+        self.assertEqual(self.client.delete(me, headers=admin).status_code, 409)
+
+        result = self.client.patch(target, headers=admin, json=promote)
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.json()["role"], "admin")
+        self.assertEqual(self.client.patch(me + "/role", headers=customer, json=demote).status_code, 200)
+        self.assertEqual(self.client.patch(target, headers=admin, json=promote).status_code, 403)
+
     def test_cors_preflight(self):
         allowed = get_settings().FRONTEND_ORIGIN.rstrip("/")
         for origin, status in [(allowed, 200), ("https://other.invalid", 400)]:

@@ -43,6 +43,12 @@ class privateUserRespone(UserResponse):
     email: EmailStr
 
 
+class UserRoleUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: Literal["customer", "agency", "admin"]
+
+
 class UserUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
