@@ -1,6 +1,6 @@
 """From backend/: uv run --frozen python -m unittest discover -s tests -v
 
-Requires local PostgreSQL and permission to create isolated test schemas.
+Requires PostgreSQL with pgvector and permission to create isolated test schemas.
 """
 import secrets
 import unittest
@@ -18,7 +18,7 @@ from sqlalchemy.schema import CreateSchema, DropSchema
 from app.core.config import get_settings
 from app.core.database import Base, get_db
 from app.main import app
-from app.models import Agency, Booking, User, Vehicle
+from app.models import AIDocument, Agency, Booking, User, Vehicle
 
 API = "/api/v1"
 
@@ -36,6 +36,20 @@ class ApiCase(unittest.TestCase):
         self.addCleanup(self.engine.dispose)
         with self.engine.begin() as conn:
             conn.execute(CreateSchema(schema))
+            # A fresh database installs vector in this disposable schema. If the
+            # app already installed it, qualify just the type, never its tables.
+            conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+            namespace = conn.scalar(text(
+                "SELECT extnamespace::regnamespace::text FROM pg_extension WHERE extname = 'vector'"
+            ))
+            embedding = AIDocument.__table__.c.embedding.type
+            # Recognize the same qualified name during schema inspection.
+            conn.dialect.ischema_names = {
+                **conn.dialect.ischema_names, f"{namespace}.vector": type(embedding),
+            }
+            self.enterContext(patch.object(
+                embedding, "get_col_spec", return_value=f"{namespace}.{embedding.get_col_spec()}"
+            ))
             Base.metadata.create_all(conn)
         self.addCleanup(self.drop_schema, schema)
 
