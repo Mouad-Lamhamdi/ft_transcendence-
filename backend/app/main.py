@@ -8,13 +8,24 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.database import engine, get_db
 from app.core.schema import prepare_schema
-from app.routers import agency_router, auth_router, booking_router, user_router, vehicle_router
+from app.routers import (
+    agency_router,
+    ai,
+    auth_router,
+    booking_router,
+    recommendation_router,
+    review_router,
+    user_router,
+    vehicle_router,
+)
 
 settings = get_settings()
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    with engine.begin() as conn:
+        conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
     prepare_schema(engine)
     yield
 
@@ -34,12 +45,12 @@ api.include_router(auth_router.router)
 api.include_router(booking_router.router)
 api.include_router(user_router.router)
 api.include_router(vehicle_router.router)
+api.include_router(review_router.router)
+api.include_router(recommendation_router.router)
+api.include_router(ai.router)
 app.include_router(api)
 
 
-#This sends a very simple SQL query to PostgreSQL, 
-#"Can you execute a query for me?"
-#basically a connection test with the database.
 @app.get("/health")
 def health_check(db: Session = Depends(get_db)) -> dict[str, str]:
     db.execute(text("SELECT 1"))
