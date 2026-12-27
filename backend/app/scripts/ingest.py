@@ -5,15 +5,17 @@ Run it inside the API container:
 """
 
 import asyncio
+import logging
 import re
 
 from sqlalchemy import delete, select
 from pathlib import Path
-from app.ai.llm_client import embed
+from app.ai.llm_client import LLMError, embed
 from app.core.database import SessionLocal
 from app.models import AIDocument, Vehicle
 
 
+logger = logging.getLogger("uvicorn.error")
 KNOWLEDGE_DIR = Path(__file__).resolve().parents[1] / "ai" / "knowledge"
 
 
@@ -59,12 +61,21 @@ async def main() -> None:
 def vehicle_to_text(v: Vehicle) -> str:
     status = "available" if v.is_available else "currently rented"
     features = ", ".join(v.features or [])
+    year = f" ({v.year})" if v.year else ""
+    details = [
+        v.fuel,
+        v.transmission,
+        f"{v.seats} seats" if v.seats else None,
+        f"{v.horsepower} hp" if v.horsepower else None,
+        v.range_or_consumption,
+    ]
+    details = ", ".join(detail for detail in details if detail)
     return (
-        f"{v.title} ({v.year}), {v.category}. "
-        f"{v.fuel}, {v.transmission}, {v.seats} seats, {v.horsepower} hp, {v.range_or_consumption}. "
+        f"{v.title}{year}, {v.category}. "
+        f"{details}. "
         f"{v.daily_price:.2f} $ per day, pickup in {v.pickup_location or v.city}. Status: {status}. "
         f"Rated {v.rating}/5 from {v.review_count} reviews. "
-        f"{v.description} Features: {features}."
+        f"{v.description or ''} Features: {features}."
     )
 
 
@@ -86,6 +97,31 @@ async def ingest_vehicles() -> int:
             ))
         db.commit()
         return len(vehicles)
+
+
+async def ingest_vehicle(vehicle_id: int) -> None:
+    """Update the AI document of one car, after an agency adds or edits it."""
+    with SessionLocal() as db:
+        vehicle = db.get(Vehicle, vehicle_id)
+        if vehicle is None:
+            return
+        source_id, title, text = vehicle.catalog_id, vehicle.title, vehicle_to_text(vehicle)
+
+    try:
+        vector = (await embed([text]))[0]
+    except LLMError as error:
+        # The car is already saved. The next full ingest will add it.
+        logger.warning("Car %s was not added to the AI: %s", source_id, error)
+        return
+
+    with SessionLocal() as db:
+        db.execute(delete(AIDocument).where(
+            AIDocument.source == "vehicle", AIDocument.source_id == source_id
+        ))
+        db.add(AIDocument(
+            source="vehicle", source_id=source_id, title=title, content=text, embedding=vector,
+        ))
+        db.commit()
 
 
 if __name__ == "__main__":

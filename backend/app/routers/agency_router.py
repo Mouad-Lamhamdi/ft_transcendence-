@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Path, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -9,6 +9,7 @@ from app.models import Agency, User
 from app.schemas.agency import AgencyCreate, AgencyResponse, AgencyUpdate
 from app.schemas.booking import BookingResponse
 from app.schemas.fleet import FleetVehicle, VehicleCreate, VehicleUpdate
+from app.scripts.ingest import ingest_vehicle
 from app.services import agency_service, booking_service, fleet_service
 
 router = APIRouter(prefix="/agencies", tags=["agencies"])
@@ -55,13 +56,22 @@ def list_vehicles(agency: ManagedAgency, db: Database):
 
 
 @router.post("/{agency_id}/vehicles", response_model=FleetVehicle, status_code=201)
-def create_vehicle(payload: VehicleCreate, agency: ManagedAgency, db: Database):
-    return fleet_service.create_vehicle(agency, payload, db)
+def create_vehicle(
+    payload: VehicleCreate, agency: ManagedAgency, db: Database, background: BackgroundTasks
+):
+    vehicle = fleet_service.create_vehicle(agency, payload, db)
+    background.add_task(ingest_vehicle, vehicle.id)
+    return vehicle
 
 
 @router.patch("/{agency_id}/vehicles/{vehicle_id}", response_model=FleetVehicle)
-def update_vehicle(vehicle_id: RecordId, payload: VehicleUpdate, agency: ManagedAgency, db: Database):
-    return fleet_service.update_vehicle(agency, vehicle_id, payload, db)
+def update_vehicle(
+    vehicle_id: RecordId, payload: VehicleUpdate, agency: ManagedAgency, db: Database,
+    background: BackgroundTasks,
+):
+    vehicle = fleet_service.update_vehicle(agency, vehicle_id, payload, db)
+    background.add_task(ingest_vehicle, vehicle.id)
+    return vehicle
 
 
 @router.delete("/{agency_id}/vehicles/{vehicle_id}", status_code=204)
