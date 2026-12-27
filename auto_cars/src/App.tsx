@@ -52,16 +52,17 @@ function App() {
       <BrowserRouter>
         <ScrollToTop />
         <Routes>
-          <Route path="/assistant" element={<GeneralAssistantPage />} />
+          <Route path="/auth" element={<AuthPage />} />
           <Route element={<ShowroomLayout />}>
             <Route path="/" element={<LandingPage />} />
             <Route path="/cars" element={<CatalogPage />} />
             <Route path="/cars/:id" element={<CarDetailsPage />} />
-            <Route path="/recommendations" element={<RecommendationsPage />} />
-            <Route path="/ai-chat" element={<AiChatPage />} />
-            <Route path="/auth" element={<AuthPage />} />
 
-            {/* Protected Route */}
+            <Route element={<ProtectedRoute />}>
+              <Route path="/recommendations" element={<RecommendationsPage />} />
+              <Route path="/ai-chat" element={<AiChatPage />} />
+              <Route path="/assistant" element={<GeneralAssistantPage />} />
+            </Route>
             <Route element={<ProtectedRoute role="customer" />}>
               <Route path="/dashboard" element={<DashboardPage />} />
             </Route>

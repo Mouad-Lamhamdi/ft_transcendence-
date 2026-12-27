@@ -38,6 +38,25 @@ api.interceptors.response.use(
   },
 )
 
+export function getApiErrorMessage(error: unknown, fallback: string): string {
+  if (axios.isAxiosError(error)) {
+    if (error.code === 'ERR_NETWORK') {
+      return `Cannot reach the API at ${API_BASE_URL}. Check that the backend is running, that this URL is reachable from the browser, and that CORS allows the frontend origin.`
+    }
+    const responseData = error.response?.data
+    if (typeof responseData === 'string' && responseData.trim()) {
+      return responseData
+    }
+    if (responseData && typeof responseData === 'object') {
+      const details = responseData as Record<string, unknown>
+      const message = details.detail ?? details.message ?? details.error
+      if (typeof message === 'string' && message.trim()) return message
+    }
+    if (error.message) return error.message
+  }
+  return error instanceof Error && error.message ? error.message : fallback
+}
+
 export function delay(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {

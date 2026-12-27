@@ -1,4 +1,3 @@
-import { Button } from '../components/ui/Button'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import {
   Bot,
@@ -24,62 +23,17 @@ function createInitialThreads(): ChatThread[] {
   const now = new Date().toISOString()
   return [
     {
-      id: 'thread-ev-search',
-      title: 'Electric Showroom Picks',
+      id: 'thread-new',
+      title: 'New Conversation',
       updatedAt: now,
-      messages: [
-        {
-          id: 'init-u1',
-          role: 'user',
-          content: 'Which electric cars are available right now?',
-          createdAt: now,
-        },
-        {
-          id: 'init-a1',
-          role: 'assistant',
-          content:
-            'We currently have two flagship electric vehicles ready for immediate pickup:\n\n' +
-            '1. **Tesla Model 3 Long Range ($95/day)** — Up to 629 km WLTP range, Autopilot suite, and exceptional everyday value.\n' +
-            '2. **Porsche Taycan 4S ($185/day)** — 536 hp dual-motor AWD with 800V ultra-fast charging and our highest driver satisfaction rating (4.9★).\n\n' +
-            'Click either citation chip below to inspect specs or calculate trip pricing.',
-          createdAt: now,
-          citations: [
-            {
-              carId: 'tesla-model-3-lr',
-              title: 'Tesla Model 3 Long Range',
-              snippet: '$95/day · 629 km WLTP',
-              score: 0.96,
-            },
-            {
-              carId: 'porsche-taycan-4s',
-              title: 'Porsche Taycan 4S',
-              snippet: '$185/day · 536 hp AWD',
-              score: 0.93,
-            },
-          ],
-        },
-      ],
-    },
-    {
-      id: 'thread-budget',
-      title: 'Budget Weekend Rentals',
-      updatedAt: now,
-      messages: [
-        {
-          id: 'init-welcome-2',
-          role: 'assistant',
-          content:
-            'Ask me about affordable cars under **$100/day**, fuel efficiency, or manual vs. automatic availability.',
-          createdAt: now,
-        },
-      ],
+      messages: [],
     },
   ]
 }
 
 export function AiChatPage() {
   const [threads, setThreads] = useState<ChatThread[]>(createInitialThreads)
-  const [activeThreadId, setActiveThreadId] = useState<string>('thread-ev-search')
+  const [activeThreadId, setActiveThreadId] = useState<string>('thread-new')
   const [input, setInput] = useState('')
   const [isStreaming, setIsStreaming] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -125,15 +79,7 @@ export function AiChatPage() {
       id: newId,
       title: 'New Conversation',
       updatedAt: new Date().toISOString(),
-      messages: [
-        {
-          id: `welcome-${Date.now()}`,
-          role: 'assistant',
-          content:
-            'Hi! I am your **Auto Cars RAG Assistant**. Tell me your budget, trip distance, or preferred vehicle style, and I will cite live matches from the showroom.',
-          createdAt: new Date().toISOString(),
-        },
-      ],
+      messages: [],
     }
     setThreads((prev) => [newThread, ...prev])
     setActiveThreadId(newId)
@@ -151,15 +97,7 @@ export function AiChatPage() {
           id: `thread-${Date.now()}`,
           title: 'New Conversation',
           updatedAt: new Date().toISOString(),
-          messages: [
-            {
-              id: `welcome-${Date.now()}`,
-              role: 'assistant',
-              content:
-                'Fresh thread started. Ask anything about our fleet, pricing, or live availability!',
-              createdAt: new Date().toISOString(),
-            },
-          ],
+          messages: [],
         }
         setActiveThreadId(fallback.id)
         return [fallback]
@@ -321,25 +259,25 @@ export function AiChatPage() {
             <h2 className="text-sm font-bold text-slate-900 dark:text-white">
               Conversations
             </h2>
-            <Button
+            <button
               type="button"
               onClick={() => setSidebarOpen(false)}
               aria-label="Close threads sidebar"
               className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200 lg:hidden dark:text-slate-400 dark:hover:bg-slate-800"
             >
               <X className="h-4 w-4" />
-            </Button>
+            </button>
           </div>
 
           <div className="p-3">
-            <Button
+            <button
               type="button"
               onClick={createNewThread}
               className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-orange-500 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-orange-500/20 transition-colors hover:bg-orange-600"
             >
               <Plus className="h-4 w-4" />
               <span>New Thread</span>
-            </Button>
+            </button>
           </div>
 
           <div className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
@@ -354,7 +292,7 @@ export function AiChatPage() {
                       : 'border-transparent text-slate-700 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-slate-800/70'
                   }`}
                 >
-                  <Button
+                  <button
                     type="button"
                     onClick={() => {
                       setActiveThreadId(thread.id)
@@ -364,15 +302,15 @@ export function AiChatPage() {
                   >
                     <MessageSquare className="h-4 w-4 shrink-0 opacity-80" />
                     <span className="truncate text-xs font-medium">{thread.title}</span>
-                  </Button>
-                  <Button
+                  </button>
+                  <button
                     type="button"
                     onClick={() => deleteThread(thread.id)}
                     aria-label={`Delete ${thread.title}`}
                     className="cursor-pointer rounded-md p-1 text-slate-400 opacity-0 transition-opacity hover:bg-rose-500/15 hover:text-rose-500 group-hover:opacity-100 focus:opacity-100"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+                  </button>
                 </div>
               )
             })}
@@ -381,7 +319,7 @@ export function AiChatPage() {
 
         {/* Mobile backdrop */}
         {sidebarOpen && (
-          <Button
+          <button
             type="button"
             aria-label="Dismiss sidebar"
             onClick={() => setSidebarOpen(false)}
@@ -394,14 +332,14 @@ export function AiChatPage() {
           {/* Chat Header */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-6 dark:border-slate-800 dark:bg-[#111827]">
             <div className="flex items-center gap-3">
-              <Button
+              <button
                 type="button"
                 onClick={() => setSidebarOpen(true)}
                 aria-label="Open threads sidebar"
                 className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-slate-200 text-slate-600 lg:hidden dark:border-slate-700 dark:text-slate-300"
               >
                 <Menu className="h-4 w-4" />
-              </Button>
+              </button>
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-500/15 text-orange-500">
                 <Bot className="h-5 w-5" />
               </span>
@@ -424,7 +362,7 @@ export function AiChatPage() {
           {/* Quick Prompt Pills */}
           <div className="flex flex-wrap gap-2 border-t border-slate-200 bg-white px-4 pt-3 sm:px-6 dark:border-slate-800 dark:bg-[#111827]">
             {SUGGESTED_PROMPTS.map((prompt) => (
-              <Button
+              <button
                 key={prompt}
                 type="button"
                 disabled={isStreaming}
@@ -432,7 +370,7 @@ export function AiChatPage() {
                 className="cursor-pointer rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600 transition-colors hover:border-orange-500/50 hover:text-orange-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700/80 dark:bg-[#0f172a] dark:text-slate-300 dark:hover:border-orange-500/50 dark:hover:text-orange-400"
               >
                 {prompt}
-              </Button>
+              </button>
             ))}
           </div>
 
@@ -450,23 +388,23 @@ export function AiChatPage() {
             />
 
             {isStreaming ? (
-              <Button
+              <button
                 type="button"
                 onClick={stopGenerating}
                 className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-rose-500 px-4 py-3 text-sm font-semibold text-white shadow-sm shadow-rose-500/25 transition-colors hover:bg-rose-600"
               >
                 <Square className="h-3.5 w-3.5 fill-current" />
                 <span className="hidden sm:inline">Stop Generating</span>
-              </Button>
+              </button>
             ) : (
-              <Button
+              <button
                 type="submit"
                 disabled={!input.trim()}
                 className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-orange-500 px-5 py-3 text-sm font-semibold text-white shadow-sm shadow-orange-500/25 transition-colors hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <Send className="h-4 w-4" />
                 <span className="hidden sm:inline">Send</span>
-              </Button>
+              </button>
             )}
           </form>
         </section>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   ChevronDown,
+  CircleAlert,
   Fuel,
   Gauge,
   RotateCcw,
@@ -9,12 +10,13 @@ import {
 } from 'lucide-react'
 import type { Car, CarFilters, FuelType, TransmissionType } from '../types'
 import { fetchCars, filterAndSortCars } from '../services/carService'
-import { Button } from '../components/ui/Button'
 import { CarCard } from '../components/ui/CarCard'
+import { Button } from '../components/ui/Button'
+import { Pagination } from '../components/ui/Pagination'
 import { SkeletonGrid } from '../components/ui/Skeleton'
-import { useApp } from '../context/appContext'
+import { getApiErrorMessage } from '../services/api'
 
-const PAGE_SIZE = 3
+const PAGE_SIZE = 6
 
 const INITIAL_FILTERS: CarFilters = {
   search: '',
@@ -31,10 +33,10 @@ const TRANSMISSION_OPTIONS: Array<TransmissionType | 'All'> = [
 ]
 
 export function CatalogPage() {
-  const { publishedCars } = useApp()
   const [cars, setCars] = useState<Car[]>([])
   const [filters, setFilters] = useState<CarFilters>(INITIAL_FILTERS)
   const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [currentPage, setCurrentPage] = useState(1)
 
   useEffect(() => {
@@ -42,9 +44,12 @@ export function CatalogPage() {
 
     fetchCars(controller.signal)
       .then((data) => {
-        setCars(data)
+        if (!controller.signal.aborted) setCars(data)
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setLoadError(getApiErrorMessage(error, 'Could not load the car catalog.'))
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) {
@@ -55,13 +60,9 @@ export function CatalogPage() {
     return () => controller.abort()
   }, [])
 
-  const catalogCars = useMemo(
-    () => [...publishedCars, ...cars.filter((car) => !publishedCars.some((item) => item.id === car.id))],
-    [cars, publishedCars],
-  )
   const filteredCars = useMemo(
-    () => filterAndSortCars(catalogCars, filters),
-    [catalogCars, filters],
+    () => filterAndSortCars(cars, filters),
+    [cars, filters],
   )
   const pageCount = Math.ceil(filteredCars.length / PAGE_SIZE)
   const activePage = Math.min(currentPage, Math.max(pageCount, 1))
@@ -108,13 +109,13 @@ export function CatalogPage() {
           >
             {isLoading
               ? 'Loading vehicles…'
-              : `Showing ${filteredCars.length} of ${catalogCars.length} vehicles`}
+              : `Showing ${filteredCars.length} vehicles`}
           </p>
           {hasActiveFilters && (
             <Button
-              type="button"
+              variant="ghost"
               onClick={handleReset}
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200/70 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+              className="shrink-0 px-3 py-2"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Clear filters</span>
@@ -234,7 +235,12 @@ export function CatalogPage() {
       </section>
 
       <div className="mt-8">
-        {isLoading ? (
+        {loadError ? (
+          <div role="alert" className="flex items-start gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-700 dark:text-rose-300">
+            <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" />
+            <p>{loadError}</p>
+          </div>
+        ) : isLoading ? (
           <SkeletonGrid count={6} />
         ) : filteredCars.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center dark:border-slate-700 dark:bg-[#111827]">
@@ -247,66 +253,28 @@ export function CatalogPage() {
               full Auto Cars fleet.
             </p>
             <Button
-              type="button"
+              variant="primary"
               onClick={handleReset}
-              className="mt-5 cursor-pointer rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-orange-600"
+              className="mt-5 px-4 py-2"
             >
               Reset All Filters
             </Button>
           </div>
         ) : (
-          <>
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {visibleCars.map((car) => (
-                <CarCard key={car.id} car={car} />
-              ))}
-            </div>
-            {pageCount > 1 && (
-              <nav
-                aria-label="Car catalog pages"
-                className="mt-8 flex items-center justify-center gap-2"
-              >
-                <Button
-                  type="button"
-                  onClick={() => setCurrentPage((page) => Math.max(page - 1, 1))}
-                  disabled={activePage === 1}
-                  className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-                >
-                  Previous
-                </Button>
-                {Array.from({ length: pageCount }, (_, index) => index + 1).map(
-                  (page) => (
-                    <Button
-                      key={page}
-                      type="button"
-                      onClick={() => setCurrentPage(page)}
-                      aria-current={page === activePage ? 'page' : undefined}
-                      aria-label={`Page ${page}`}
-                      className={`h-10 min-w-10 rounded-lg px-3 text-sm font-semibold transition-colors ${
-                        page === activePage
-                          ? 'bg-orange-500 text-white'
-                          : 'border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      {page}
-                    </Button>
-                  ),
-                )}
-                <Button
-                  type="button"
-                  onClick={() =>
-                    setCurrentPage((page) => Math.min(page + 1, pageCount))
-                  }
-                  disabled={activePage === pageCount}
-                  className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-                >
-                  Next
-                </Button>
-              </nav>
-            )}
-          </>
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {visibleCars.map((car) => (
+              <CarCard key={car.id} car={car} />
+            ))}
+          </div>
         )}
       </div>
+      {!isLoading && filteredCars.length > 0 && (
+        <Pagination
+          currentPage={activePage}
+          pageCount={pageCount}
+          onPageChange={setCurrentPage}
+        />
+      )}
     </div>
   )
 }

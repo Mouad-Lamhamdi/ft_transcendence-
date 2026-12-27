@@ -1,4 +1,3 @@
-import { Button } from '../ui/Button'
 import { useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import {
@@ -77,14 +76,14 @@ export function Navbar() {
         {/* Right Controls */}
         <div className="flex items-center gap-2 sm:gap-2.5">
           {/* Theme Toggle */}
-          <Button
+          <button
             type="button"
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-slate-100 text-amber-500 transition-colors hover:bg-slate-200 dark:border-slate-700/80 dark:bg-slate-800/70 dark:text-amber-400 dark:hover:bg-slate-700/80"
           >
             {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </Button>
+          </button>
 
           {/* Sign In / Profile CTA */}
           {isAuthenticated && user ? (
@@ -106,7 +105,7 @@ export function Navbar() {
           )}
 
           {/* Mobile Menu Toggle */}
-          <Button
+          <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label="Toggle navigation menu"
@@ -114,7 +113,7 @@ export function Navbar() {
             className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-slate-100 text-slate-700 transition-colors hover:bg-slate-200 md:hidden dark:border-slate-700/80 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-          </Button>
+          </button>
         </div>
       </div>
 

@@ -1,4 +1,3 @@
-import { Button } from '../ui/Button'
 import { Link } from 'react-router'
 import { AlertTriangle, Bot, ExternalLink, RotateCcw, Sparkles, User } from 'lucide-react'
 import type { ChatMessage as ChatMessageModel } from '../../types'
@@ -94,14 +93,14 @@ export function ChatMessage({ message, onRetry, compact = false }: ChatMessagePr
             </div>
             {message.error.retryPrompt && onRetry && (
               <div>
-                <Button
+                <button
                   type="button"
                   onClick={() => onRetry(message.error!.retryPrompt!)}
                   className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-rose-500 px-3 py-1.5 font-semibold text-white transition-colors hover:bg-rose-600"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   Retry Request
-                </Button>
+                </button>
               </div>
             )}
           </div>
@@ -110,20 +109,38 @@ export function ChatMessage({ message, onRetry, compact = false }: ChatMessagePr
         {/* Clickable RAG Source Citation Chips */}
         {!isUser && message.citations && message.citations.length > 0 && (
           <div className="mt-2.5 flex flex-wrap gap-2">
-            {message.citations.map((citation) => (
-              <Link
-                key={citation.carId}
-                to={`/cars/${citation.carId}`}
-                className="group inline-flex items-center gap-1.5 rounded-full border border-orange-500/30 bg-orange-500/8 px-3 py-1 text-xs font-medium text-orange-600 transition-colors hover:border-orange-500/60 hover:bg-orange-500/15 dark:text-orange-400"
-              >
+            {message.citations.map((citation, index) => {
+              const content = (
+                <>
                 <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
                 <span>{citation.title}</span>
-                <span className="hidden text-[10px] text-slate-500 sm:inline dark:text-slate-400">
-                  {Math.round(citation.score * 100)}%
+                {citation.score > 0 && (
+                  <span className="hidden text-[10px] text-slate-500 sm:inline dark:text-slate-400">
+                    {Math.round(citation.score * 100)}%
+                  </span>
+                )}
+                {citation.carId && (
+                  <ExternalLink className="h-3 w-3 opacity-70 transition-transform group-hover:translate-x-0.5" />
+                )}
+                </>
+              )
+              const className =
+                'group inline-flex items-center gap-1.5 rounded-full border border-orange-500/30 bg-orange-500/8 px-3 py-1 text-xs font-medium text-orange-600 transition-colors hover:border-orange-500/60 hover:bg-orange-500/15 dark:text-orange-400'
+
+              return citation.carId ? (
+                <Link
+                  key={citation.carId}
+                  to={`/cars/${citation.carId}`}
+                  className={className}
+                >
+                  {content}
+                </Link>
+              ) : (
+                <span key={`${citation.title}-${index}`} className={className}>
+                  {content}
                 </span>
-                <ExternalLink className="h-3 w-3 opacity-70 transition-transform group-hover:translate-x-0.5" />
-              </Link>
-            ))}
+              )
+            })}
           </div>
         )}
       </div>

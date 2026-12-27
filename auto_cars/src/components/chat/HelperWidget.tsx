@@ -1,6 +1,5 @@
-import { Button } from '../ui/Button'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import {
   ArrowUpRight,
   Bot,
@@ -12,6 +11,7 @@ import {
 import type { ChatMessage as ChatMessageModel } from '../../types'
 import { streamChatReply } from '../../services/chatService'
 import { ChatMessage } from './ChatMessage'
+import { useApp } from '../../context/appContext'
 
 const STARTER_PROMPTS = [
   'Best electric cars available?',
@@ -20,6 +20,8 @@ const STARTER_PROMPTS = [
 ]
 
 export function HelperWidget() {
+  const { isAuthenticated } = useApp()
+  const navigate = useNavigate()
   const [isOpen, setIsOpen] = useState(false)
   const [input, setInput] = useState('')
   const [isStreaming, setIsStreaming] = useState(false)
@@ -61,6 +63,10 @@ export function HelperWidget() {
   const sendPrompt = async (promptText: string) => {
     const trimmed = promptText.trim()
     if (!trimmed || isStreaming) return
+    if (!isAuthenticated) {
+      navigate('/auth', { state: { from: '/' } })
+      return
+    }
 
     const userMsg: ChatMessageModel = {
       id: `u-${Date.now()}`,
@@ -172,14 +178,14 @@ export function HelperWidget() {
               >
                 <ArrowUpRight className="h-4 w-4" />
               </Link>
-              <Button
+              <button
                 type="button"
                 onClick={() => setIsOpen(false)}
                 aria-label="Close helper chat"
                 className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
               >
                 <X className="h-4 w-4" />
-              </Button>
+              </button>
             </div>
           </div>
 
@@ -197,14 +203,14 @@ export function HelperWidget() {
             {messages.length === 1 && (
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {STARTER_PROMPTS.map((starter) => (
-                  <Button
+                  <button
                     key={starter}
                     type="button"
                     onClick={() => void sendPrompt(starter)}
                     className="cursor-pointer rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 transition-colors hover:border-orange-500/50 hover:text-orange-500 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:border-orange-500/50 dark:hover:text-orange-400"
                   >
                     {starter}
-                  </Button>
+                  </button>
                 ))}
               </div>
             )}
@@ -223,30 +229,30 @@ export function HelperWidget() {
               className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:outline-none dark:border-slate-700 dark:bg-[#0b1120] dark:text-white dark:placeholder:text-slate-500"
             />
             {isStreaming ? (
-              <Button
+              <button
                 type="button"
                 onClick={stopGenerating}
                 aria-label="Stop generating"
                 className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl bg-rose-500 text-white transition-colors hover:bg-rose-600"
               >
                 <Square className="h-3 w-3 fill-current" />
-              </Button>
+              </button>
             ) : (
-              <Button
+              <button
                 type="submit"
                 disabled={!input.trim()}
                 aria-label="Send message"
                 className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl bg-orange-500 text-white transition-colors hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <Send className="h-3.5 w-3.5" />
-              </Button>
+              </button>
             )}
           </form>
         </section>
       )}
 
       {/* Floating Trigger Button */}
-      <Button
+      <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-orange-400/40 bg-orange-500 px-4 py-3 text-sm font-semibold text-white shadow-xl shadow-orange-500/30 transition-all hover:scale-[1.03] hover:bg-orange-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0b1120]"
@@ -262,7 +268,7 @@ export function HelperWidget() {
             <span>Helper Chat</span>
           </>
         )}
-      </Button>
+      </button>
     </div>
   )
 }
