@@ -1,8 +1,8 @@
-# Auto Cars
+# ft_transcendence — Auto Cars
 
-Auto Cars is a responsive car-rental showroom built for browsing vehicles, comparing rental options, and managing bookings. It combines a searchable fleet catalog with customer and agency-owner experiences, recommendations, and AI-powered assistance.
+Auto Cars is a responsive car-rental showroom built for the 42 School `ft_transcendence` project. It lets users browse vehicles, compare rental options, and manage bookings, with customer and agency-owner experiences, recommendations, and AI-powered assistance.
 
-**Built by [haitaabe].**
+**42 login:** `haitaabe`
 
 ## Features
 

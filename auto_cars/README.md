@@ -1,44 +1,75 @@
-# React + TypeScript + Vite
+# ft_transcendence — Auto Cars
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Auto Cars is a responsive car-rental showroom built for the 42 School `ft_transcendence` project. It lets users browse vehicles, compare rental options, and manage bookings, with customer and agency-owner experiences, recommendations, and AI-powered assistance.
 
-Currently, two official plugins are available:
+**42 login:** `haitaabe`
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
 
-## React Compiler
+- Browse a curated fleet with search, fuel and transmission filters, sorting, and pagination.
+- View vehicle details, pricing estimates, reviews, and booking options.
+- Sign up and sign in as a customer or agency owner, with role-based dashboards.
+- Manage agency vehicle listings and review customer bookings.
+- Get account-specific car recommendations and use the AI showroom chat and assistant.
+- Switch between light and dark themes; install the production app as a PWA.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Tech stack
 
-## Expanding the Oxlint configuration
+- React 19 and TypeScript
+- Vite
+- Tailwind CSS 4
+- React Router
+- Axios and Lucide icons
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+## Getting started
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+Requirements: Node.js and npm.
+
+```bash
+cd auto_cars
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Vite prints the local development URL in the terminal.
 
-## Account roles
+### Backend configuration
 
-Sign in or sign up as a customer to browse and book cars, or as an agency owner to publish and remove listings and review bookings for your cars. Agency listings are stored in the browser and are also available in the showroom catalog.
+The frontend uses `http://localhost:8000/api/v1` as its API base URL by default. To configure the API or optional WebSocket status updates, copy the example environment file and edit the values:
 
-## Progressive web app
+```bash
+cp .env.example .env
+```
 
-The production build includes a web app manifest and a service worker. After the first successful visit, the app shell and loaded same-origin assets are available offline; live API requests still require a network connection. Use the production build and preview server to test service-worker installation.
+```env
+VITE_API_BASE_URL=http://localhost:8000/api/v1
+VITE_WS_URL=ws://localhost:8000/ws/status
+```
 
-## Catalog pagination
+The app includes sample fleet data for browsing when no API base URL is configured. Authentication and backend-powered features require the backend to be running and reachable from the browser.
 
-The car catalog displays six vehicles per page and resets to the first page when filters are cleared.
+## Available scripts
+
+Run these from `auto_cars/`:
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Type-check and create a production build |
+| `npm run preview` | Preview the production build locally |
+| `npm run lint` | Run Oxlint |
+
+## Project structure
+
+```text
+auto_cars/
+├── public/       # App icons, manifest, and service worker
+└── src/
+    ├── components/
+    ├── context/  # Shared app state
+    ├── pages/    # Routes and page-level UI
+    ├── services/ # API and browser-storage integrations
+    └── types/    # Shared TypeScript types
+```
+
+The production build includes a web app manifest and service worker. The service worker caches the app shell and same-origin assets; live API requests still require a network connection.

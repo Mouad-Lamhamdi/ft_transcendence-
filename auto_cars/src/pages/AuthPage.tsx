@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { useApp } from '../context/appContext'
 import { getApiErrorMessage } from '../services/api'
+import type { UserRole } from '../types'
 
 type AuthMode = 'login' | 'signup'
 
@@ -31,6 +32,7 @@ export function AuthPage() {
 
   const [mode, setMode] = useState<AuthMode>('login')
   const [fullName, setFullName] = useState('')
+  const [role, setRole] = useState<UserRole>('customer')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState<FieldErrors>({})
@@ -68,7 +70,7 @@ export function AuthPage() {
       if (mode === 'login') {
         user = await login({ email, password })
       } else {
-        user = await register({ fullName, email, password })
+        user = await register({ fullName, email, password, role })
       }
       const destination =
         redirectTo === '/dashboard' || redirectTo === '/agency'
@@ -184,6 +186,44 @@ export function AuthPage() {
                 <p className="mt-1 text-xs text-rose-500">{errors.fullName}</p>
               )}
             </div>
+          )}
+
+          {mode === 'signup' && (
+            <fieldset>
+              <legend className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                I am signing up as
+              </legend>
+              <div className="mt-1.5 grid grid-cols-2 gap-3">
+                {([
+                  ['customer', 'Customer', 'Browse and book cars'],
+                  ['agency_owner', 'Agency owner', 'Manage car listings'],
+                ] as const).map(([value, label, description]) => (
+                  <label
+                    key={value}
+                    className={`cursor-pointer rounded-xl border p-3 transition-colors ${
+                      role === value
+                        ? 'border-orange-500 bg-orange-500/5 focus-within:ring-2 focus-within:ring-orange-500'
+                        : 'border-slate-200 bg-slate-50 hover:border-slate-300 focus-within:ring-2 focus-within:ring-orange-500 dark:border-slate-700 dark:bg-[#0b1120] dark:hover:border-slate-600'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="signup-role"
+                      value={value}
+                      checked={role === value}
+                      onChange={() => setRole(value)}
+                      className="sr-only"
+                    />
+                    <span className="block text-sm font-semibold text-slate-900 dark:text-white">
+                      {label}
+                    </span>
+                    <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">
+                      {description}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
           )}
 
           <div>

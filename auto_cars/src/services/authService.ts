@@ -116,6 +116,7 @@ export async function registerRequest(
     fullName: payload.fullName,
     email: payload.email,
     password: payload.password,
+    role: payload.role,
   }
   const { data } = await api.post<unknown>('/auth/register', registerBody)
   try {
