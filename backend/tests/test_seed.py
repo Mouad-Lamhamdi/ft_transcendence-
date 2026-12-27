@@ -21,7 +21,7 @@ class SeedTests(ApiCase):
                     seed_admin(db)
             self.assertIsNone(db.scalar(select(User)))
 
-    def test_admin_seed_creates_once_and_preserves_existing_password(self):
+    def test_admin_seed_creates_once_and_updates_the_password(self):
         with Session(self.engine) as db, patch.multiple(
             get_settings(), ADMIN_EMAIL="admin@example.com",
             ADMIN_PASSWORD=SecretStr("sample-password"),
@@ -29,8 +29,7 @@ class SeedTests(ApiCase):
             seed_admin(db)
             user = db.scalars(select(User)).one()
             self.assertEqual(user.role, "admin")
-            original = user.hashed_password
-            self.assertTrue(verify_password("sample-password", original))
+            self.assertTrue(verify_password("sample-password", user.hashed_password))
 
             user.role = "customer"
             db.commit()
@@ -39,7 +38,8 @@ class SeedTests(ApiCase):
             seed_admin(db)
             user = db.scalars(select(User)).one()
             self.assertEqual(user.role, "admin")
-            self.assertEqual(user.hashed_password, original)
+            self.assertTrue(verify_password("different-password", user.hashed_password))
+            self.assertFalse(verify_password("sample-password", user.hashed_password))
 
     def test_repeat_and_conflicting_owners(self):
         with Session(self.engine) as db:

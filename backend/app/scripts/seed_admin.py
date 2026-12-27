@@ -19,20 +19,18 @@ def seed_admin(db: Session) -> None:
         print("Admin seed skipped. Set both ADMIN_EMAIL and ADMIN_PASSWORD.")
         return
 
+    if len(password) < 8:
+        raise ValueError("ADMIN_PASSWORD must be at least 8 characters")
+
     email = TypeAdapter(EmailStr).validate_python(email)
     user = db.scalar(select(User).where(User.email == email))
     if user is None:
-        if len(password) < 8:
-            raise ValueError("ADMIN_PASSWORD must be at least 8 characters")
-        user = User(
-            username=f"admin_{uuid4().hex}",
-            email=email,
-            hashed_password=hash_password(password),
-        )
+        user = User(username=f"admin_{uuid4().hex}", email=email)
         db.add(user)
+    user.hashed_password = hash_password(password)
     user.role = "admin"
     db.commit()
-    print("Admin account ready.")
+    print(f"Admin account ready: {email}")
 
 
 if __name__ == "__main__":
