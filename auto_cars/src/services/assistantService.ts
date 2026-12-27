@@ -35,7 +35,7 @@ export async function streamAssistantReply(
     const eventType = String(record.type ?? record.event ?? event).toLowerCase()
     if (eventType === 'error') {
       const message =
-        record.message ?? record.detail ?? record.error ?? 'The assistant request failed.'
+        (typeof payload === 'string' && payload) || (record.message ?? record.detail ?? record.error ?? 'The assistant request failed.')
       throw new Error(typeof message === 'string' ? message : 'The assistant request failed.')
     }
     if (eventType === 'token') {

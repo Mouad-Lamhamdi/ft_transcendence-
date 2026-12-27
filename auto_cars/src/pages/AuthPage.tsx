@@ -11,7 +11,7 @@ import {
   Sun,
 } from 'lucide-react'
 import { useApp } from '../context/appContext'
-import { getApiErrorMessage } from '../services/api'
+import { getApiErrorMessage, SESSION_EXPIRED_MESSAGE } from '../services/api'
 import type { UserRole } from '../types'
 
 type AuthMode = 'login' | 'signup'
@@ -23,7 +23,7 @@ interface FieldErrors {
 }
 
 export function AuthPage() {
-  const { login, register, isAuthenticated, user, theme, toggleTheme } = useApp()
+  const { login, register, isAuthenticated, user, theme, toggleTheme, sessionExpired } = useApp()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -39,10 +39,13 @@ export function AuthPage() {
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  // Runs after a login or a sign-up, and when a signed-in user opens this page.
   useEffect(() => {
     if (!isAuthenticated || !user) return
-    navigate(user.role === 'agency_owner' ? '/agency' : '/dashboard', { replace: true })
-  }, [isAuthenticated, navigate, user])
+    const isDashboard = redirectTo === '/dashboard' || redirectTo === '/agency'
+    const dashboard = user.role === 'agency_owner' ? '/agency' : '/dashboard'
+    navigate(isDashboard ? dashboard : redirectTo, { replace: true })
+  }, [isAuthenticated, navigate, redirectTo, user])
 
   const validate = (): boolean => {
     const next: FieldErrors = {}
@@ -52,8 +55,10 @@ export function AuthPage() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       next.email = 'Please enter a valid email address.'
     }
-    if (password.length < 6) {
-      next.password = 'Password must be at least 6 characters.'
+    if (!password) {
+      next.password = 'Please enter your password.'
+    } else if (mode === 'signup' && password.length < 8) {
+      next.password = 'Password must be at least 8 characters.'
     }
     setErrors(next)
     return Object.keys(next).length === 0
@@ -66,19 +71,11 @@ export function AuthPage() {
 
     setIsSubmitting(true)
     try {
-      let user
       if (mode === 'login') {
-        user = await login({ email, password })
+        await login({ email, password })
       } else {
-        user = await register({ fullName, email, password, role })
+        await register({ fullName, email, password, role })
       }
-      const destination =
-        redirectTo === '/dashboard' || redirectTo === '/agency'
-          ? user.role === 'agency_owner'
-            ? '/agency'
-            : '/dashboard'
-          : redirectTo
-      navigate(destination, { replace: true })
     } catch (error) {
       setSubmitError(getApiErrorMessage(error, 'Authentication failed. Please try again.'))
     } finally {
@@ -133,6 +130,12 @@ export function AuthPage() {
               : 'Join Auto Cars for instant showroom reservations.'}
           </p>
         </div>
+
+        {sessionExpired && (
+          <p role="status" className="mt-5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-center text-xs text-amber-700 dark:text-amber-300">
+            {SESSION_EXPIRED_MESSAGE}
+          </p>
+        )}
 
         {/* Mode Toggle */}
         <div className="mt-6 grid grid-cols-2 rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-[#0b1120]">

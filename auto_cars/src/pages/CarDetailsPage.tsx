@@ -15,7 +15,8 @@ import {
   Users,
   Zap,
 } from 'lucide-react'
-import type { Car, CarReview, CarReviewSummary } from '../types'
+import type { Car, CarReview, CarReviewSummary, Sentiment } from '../types'
+import { createBooking } from '../services/bookingService'
 import { fetchCarById } from '../services/carService'
 import { useApp } from '../context/appContext'
 import {
@@ -24,6 +25,13 @@ import {
   fetchCarReviews,
 } from '../services/reviewService'
 import { getApiErrorMessage } from '../services/api'
+import { CarImage } from '../components/ui/CarImage'
+
+const SENTIMENT_STYLES: Record<Sentiment, string> = {
+  positive: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
+  neutral: 'bg-slate-500/15 text-slate-600 dark:text-slate-300',
+  negative: 'bg-rose-500/15 text-rose-700 dark:text-rose-400',
+}
 
 function toDateInputValue(offsetDays: number): string {
   const date = new Date()
@@ -34,12 +42,11 @@ function toDateInputValue(offsetDays: number): string {
 export function CarDetailsPage() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { isAuthenticated, addBooking } = useApp()
+  const { isAuthenticated } = useApp()
 
   const [loadedCar, setLoadedCar] = useState<Car | null>(null)
   const [loadedId, setLoadedId] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<{ id: string; message: string } | null>(null)
-  const [imgErrorForId, setImgErrorForId] = useState<string | null>(null)
   const [reviews, setReviews] = useState<CarReview[]>([])
   const [reviewSummary, setReviewSummary] = useState<CarReviewSummary | null>(null)
   const [reviewsLoadedFor, setReviewsLoadedFor] = useState<string | null>(null)
@@ -48,6 +55,7 @@ export function CarDetailsPage() {
   const [reviewComment, setReviewComment] = useState('')
   const [reviewSubmitting, setReviewSubmitting] = useState(false)
   const [reviewSubmitError, setReviewSubmitError] = useState<string | null>(null)
+  const [isBooking, setIsBooking] = useState(false)
 
   const [pickupDate, setPickupDate] = useState(() => toDateInputValue(1))
   const [returnDate, setReturnDate] = useState(() => toDateInputValue(4))
@@ -61,7 +69,6 @@ export function CarDetailsPage() {
   const isReviewsLoading = reviewsLoadedFor !== id
   const currentReviewsError =
     reviewsError && reviewsError.id === id ? reviewsError.message : null
-  const imgError = imgErrorForId === id
 
   useEffect(() => {
     if (!id) return
@@ -127,10 +134,16 @@ export function CarDetailsPage() {
     setReviewSubmitError(null)
     setReviewSubmitting(true)
     try {
-      await createCarReview(id, {
+      const review = await createCarReview(id, {
         rating: reviewRating,
         comment: reviewComment.trim(),
       })
+      if (review.status === 'hidden') {
+        setReviewSubmitError(
+          `Your review was not published. ${review.moderation_reason ?? ''} You can edit it and try again.`,
+        )
+        return
+      }
       setReviewComment('')
       const [reviewsResult, summaryResult] = await Promise.allSettled([
         fetchCarReviews(id),
@@ -206,8 +219,10 @@ export function CarDetailsPage() {
   const serviceFee = dayCount > 0 ? 18 : 0
   const grandTotal = baseTotal + insuranceFee + serviceFee
   const isAvailable = car.status === 'Available'
+  const averageRating =
+    reviews.reduce((sum, review) => sum + review.rating, 0) / (reviews.length || 1)
 
-  const handleBookNow = () => {
+  const handleBookNow = async () => {
     setFormError(null)
     if (dayCount <= 0) {
       setFormError('Please select a return date after the pick-up date.')
@@ -219,20 +234,15 @@ export function CarDetailsPage() {
       return
     }
 
-    addBooking({
-      carId: car.id,
-      carName: car.name,
-      carCategory: car.category,
-      carImage: car.image,
-      pickupDate,
-      returnDate,
-      days: dayCount,
-      pricePerDay: car.pricePerDay,
-      totalPrice: grandTotal,
-      pickupLocation: car.location,
-    })
-
-    navigate('/dashboard', { state: { justBooked: car.name } })
+    setIsBooking(true)
+    try {
+      await createBooking({ carId: car.id, pickupDate, returnDate, includeInsurance })
+      navigate('/dashboard', { state: { justBooked: car.name } })
+    } catch (error) {
+      setFormError(getApiErrorMessage(error, 'Could not book this car.'))
+    } finally {
+      setIsBooking(false)
+    }
   }
 
   const specs = [
@@ -260,19 +270,7 @@ export function CarDetailsPage() {
         <div className="space-y-6 lg:col-span-8">
           {/* Hero Photo */}
           <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-slate-200 bg-slate-200 shadow-lg dark:border-slate-800 dark:bg-slate-800">
-            {imgError ? (
-              <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-800 to-slate-950 text-slate-400">
-                <CarFront className="h-16 w-16 text-orange-500/70" />
-                <span className="text-sm font-medium text-slate-300">{car.name}</span>
-              </div>
-            ) : (
-              <img
-                src={car.image}
-                alt={car.name}
-                onError={() => setImgErrorForId(id ?? null)}
-                className="h-full w-full object-cover"
-              />
-            )}
+            <CarImage src={car.image} alt={car.name} className="h-full w-full" />
 
             <span
               className={`absolute top-4 right-4 inline-flex items-center rounded-full px-3.5 py-1 text-xs font-semibold text-white shadow-md ${
@@ -457,15 +455,17 @@ export function CarDetailsPage() {
 
             <button
               type="button"
-              onClick={handleBookNow}
-              disabled={!isAvailable}
+              onClick={() => void handleBookNow()}
+              disabled={!isAvailable || isBooking}
               className="mt-5 w-full cursor-pointer rounded-xl bg-orange-500 py-3 text-sm font-semibold text-white shadow-lg shadow-orange-500/25 transition-colors hover:bg-orange-600 disabled:cursor-not-allowed disabled:bg-slate-600 disabled:shadow-none"
             >
               {!isAvailable
                 ? 'Currently Rented'
-                : isAuthenticated
-                  ? 'Confirm Booking'
-                  : 'Sign In to Book'}
+                : isBooking
+                  ? 'Booking…'
+                  : isAuthenticated
+                    ? 'Confirm Booking'
+                    : 'Sign In to Book'}
             </button>
 
             <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[11px] text-slate-500 dark:text-slate-400">
@@ -485,11 +485,26 @@ export function CarDetailsPage() {
               Customer Reviews
             </h2>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              {reviewSummary
-                ? `${reviewSummary.averageRating.toFixed(1)} / 5 from ${reviewSummary.reviewCount} reviews`
+              {reviews.length > 0
+                ? `${averageRating.toFixed(1)} / 5 from ${reviews.length} ${reviews.length === 1 ? 'review' : 'reviews'}`
                 : 'Reviews for this car'}
             </p>
           </div>
+          {reviewSummary && reviewSummary.total > 0 && (
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+              <span className="text-slate-600 dark:text-slate-300">
+                {reviewSummary.positive_percent}% positive
+              </span>
+              {(['positive', 'neutral', 'negative'] as const).map((sentiment) => (
+                <span
+                  key={sentiment}
+                  className={`rounded-full px-2.5 py-1 ${SENTIMENT_STYLES[sentiment]}`}
+                >
+                  {reviewSummary[sentiment]} {sentiment}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
         {currentReviewsError && (
@@ -508,15 +523,24 @@ export function CarDetailsPage() {
           </p>
         ) : (
           <div className="mt-5 space-y-4">
-            {reviews.map((review, index) => (
+            {reviews.map((review) => (
               <article
-                key={review.id || `${review.reviewerName}-${index}`}
+                key={review.id}
                 className="border-t border-slate-200 pt-4 first:border-0 first:pt-0 dark:border-slate-800"
               >
                 <div className="flex items-center justify-between gap-3">
-                  <p className="font-semibold text-slate-900 dark:text-white">
-                    {review.reviewerName || 'Customer'}
-                  </p>
+                  <div className="flex items-center gap-2">
+                    <p className="font-semibold text-slate-900 dark:text-white">
+                      {review.author}
+                    </p>
+                    {review.sentiment && (
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${SENTIMENT_STYLES[review.sentiment]}`}
+                      >
+                        {review.sentiment}
+                      </span>
+                    )}
+                  </div>
                   <span className="inline-flex items-center gap-1 text-sm font-semibold text-amber-500">
                     <Star className="h-4 w-4 fill-current" />
                     {review.rating}
@@ -525,11 +549,9 @@ export function CarDetailsPage() {
                 <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                   {review.comment}
                 </p>
-                {review.createdAt && (
-                  <time className="mt-2 block text-xs text-slate-400">
-                    {new Date(review.createdAt).toLocaleDateString()}
-                  </time>
-                )}
+                <time className="mt-2 block text-xs text-slate-400">
+                  {new Date(review.created_at).toLocaleDateString()}
+                </time>
               </article>
             ))}
           </div>
@@ -562,7 +584,8 @@ export function CarDetailsPage() {
                   value={reviewComment}
                   onChange={(event) => setReviewComment(event.target.value)}
                   rows={3}
-                  maxLength={2000}
+                  minLength={3}
+                  maxLength={1000}
                   className="mt-1 block w-full resize-y rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-[#0b1120]"
                 />
               </label>
@@ -577,7 +600,7 @@ export function CarDetailsPage() {
               disabled={reviewSubmitting || !reviewComment.trim()}
               className="mt-4 rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {reviewSubmitting ? 'Submitting…' : 'Submit review'}
+              {reviewSubmitting ? 'Checking your review…' : 'Submit review'}
             </button>
           </form>
         ) : (
