@@ -21,7 +21,7 @@ def sse(event: str, data) -> str:
 async def playground(
     body: PromptRequest,
     db: Session = Depends(get_db), #temp
-    user_id: int = Depends(get_current_user_id), #TODO: replace with real auth
+    user_id: int = Depends(get_current_user_id),
 ):
     rate_limit.check_daily_budget(db, user_id)
     rate_limit.check_requests_per_minute(db, user_id)
@@ -50,7 +50,7 @@ async def playground(
 
 @router.post("/ask")
 async def ask(
-    body: PromptRequest, db: Session = Depends(get_db), user_id: int = Depends(get_current_user_id)) :  # TODO: replace with real auth
+    body: PromptRequest, db: Session = Depends(get_db), user_id: int = Depends(get_current_user_id)) :
     rate_limit.check_daily_budget(db, user_id)
     rate_limit.check_requests_per_minute(db, user_id)
 
