@@ -1,6 +1,8 @@
 from datetime import datetime, timezone
 from decimal import Decimal
 from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, Numeric, String, Text
+from sqlalchemy import cast, func
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base
 
@@ -36,6 +38,15 @@ class Vehicle(Base):
     rating: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
     review_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     featured: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+    @hybrid_property
+    def catalog_id(self) -> str:
+        return self.slug or f"car-{self.id}"
+
+    @catalog_id.inplace.expression
+    @classmethod
+    def _catalog_id_sql(cls):
+        return func.coalesce(func.nullif(cls.slug, ""), "car-" + cast(cls.id, String))
 
     agency = relationship("Agency", back_populates="vehicles")
     bookings = relationship("Booking", back_populates="vehicle")

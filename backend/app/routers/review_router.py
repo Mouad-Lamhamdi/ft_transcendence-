@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 from app.ai.llm_client import LLMError
 from app.core.database import get_db
 from app.core.deps import get_current_user
-from app.models import Review, User, Vehicle
+from app.models import Review, User
+from app.services.vehicle_service import find_vehicle
 from app.schemas.review import ReviewCreate, ReviewResponse, ReviewSummary
 from app.services import rate_limit
 from app.services.review_ai import REASONS, analyze_review
@@ -14,29 +15,26 @@ from app.services.review_ai import REASONS, analyze_review
 router = APIRouter(prefix="/cars/{slug}/reviews", tags=["reviews"])
 
 
-def get_vehicle(slug: str, db: Session = Depends(get_db)) -> Vehicle:
-    vehicle = db.scalar(select(Vehicle).where(Vehicle.slug == slug))
-    if vehicle is None:
-        raise HTTPException(status_code=404, detail="Car not found")
-    return vehicle
+def get_vehicle_id(slug: str, db: Session = Depends(get_db)) -> int:
+    return find_vehicle(slug, db)["id"]
 
 
 @router.get("", response_model=list[ReviewResponse])
-def list_reviews(vehicle: Vehicle = Depends(get_vehicle), db: Session = Depends(get_db)):
+def list_reviews(vehicle_id: int = Depends(get_vehicle_id), db: Session = Depends(get_db)):
     return db.scalars(
         select(Review)
-        .where(Review.vehicle_id == vehicle.id, Review.status == "published")
+        .where(Review.vehicle_id == vehicle_id, Review.status == "published")
         .order_by(Review.created_at.desc())
     ).all()
 
 
 @router.get("/summary", response_model=ReviewSummary)
-def review_summary(vehicle: Vehicle = Depends(get_vehicle), db: Session = Depends(get_db)):
+def review_summary(vehicle_id: int = Depends(get_vehicle_id), db: Session = Depends(get_db)):
     """Count the published reviews of a car by sentiment."""
     rows = db.execute(
         select(Review.sentiment, func.count())
         .where(
-            Review.vehicle_id == vehicle.id,
+            Review.vehicle_id == vehicle_id,
             Review.status == "published",
             Review.sentiment.is_not(None),
         )
@@ -57,11 +55,11 @@ def review_summary(vehicle: Vehicle = Depends(get_vehicle), db: Session = Depend
 @router.post("", response_model=ReviewResponse, status_code=201)
 async def add_review(
     body: ReviewCreate,
-    vehicle: Vehicle = Depends(get_vehicle),
+    vehicle_id: int = Depends(get_vehicle_id),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    vehicle_id, user_id = vehicle.id, user.id
+    user_id = user.id
 
     review = db.scalar(
         select(Review).where(Review.vehicle_id == vehicle_id, Review.user_id == user_id)

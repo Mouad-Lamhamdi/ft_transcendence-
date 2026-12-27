@@ -17,11 +17,11 @@ def list_recommendations(user: User = Depends(get_current_user), db: Session = D
     asked = recommendations.asked_cars(db, user.id)
     items = []
     for vehicle, score in recommendations.recommend(db, user.id):
-        tag, reason = recommendations.explain(vehicle.slug, score, asked)
+        tag, reason = recommendations.explain(vehicle.catalog_id, score, asked)
         items.append(
             RecommendationResponse(
-                id=f"rec-{vehicle.slug}",
-                car=get_car(vehicle.slug, db),
+                id=f"rec-{vehicle.catalog_id}",
+                car=get_car(vehicle.catalog_id, db),
                 match_score=None if score is None else round(score * 100),
                 reason_tag=tag,
                 reason=reason,
