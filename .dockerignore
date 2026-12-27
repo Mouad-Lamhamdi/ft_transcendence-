@@ -1,0 +1,9 @@
+.git/
+.env
+.env.*
+certs/
+backend/.venv/
+backend/__pycache__/
+backend/**/*.py[cod]
+frontend/node_modules/
+frontend/dist/

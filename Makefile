@@ -1,12 +1,21 @@
-all: .env certs/cert.pem
+MKCERT ?= $(shell command -v mkcert || printf '%s' "$(HOME)/.local/bin/mkcert")
+
+all: .env certs
 	docker compose up --build
 
 .env:
 	cp .env.example .env
 
-certs/cert.pem:
+certs:
 	mkdir -p certs
-	openssl req -x509 -newkey rsa:2048 -nodes -days 365 -keyout certs/key.pem -out certs/cert.pem -subj "/CN=localhost"
+	@test -x "$(MKCERT)" || $(MAKE) install-mkcert
+	$(MKCERT) -install
+	$(MKCERT) -cert-file certs/cert.pem -key-file certs/key.pem localhost 127.0.0.1 ::1
+
+install-mkcert:
+	mkdir -p "$(HOME)/.local/bin"
+	curl -fsSL https://github.com/FiloSottile/mkcert/releases/download/v1.4.4/mkcert-v1.4.4-linux-amd64 -o "$(HOME)/.local/bin/mkcert"
+	chmod 700 "$(HOME)/.local/bin/mkcert"
 
 down:
 	docker compose down
@@ -14,4 +23,16 @@ down:
 logs:
 	docker compose logs -f
 
-.PHONY: all down logs
+backup:
+	docker compose exec backup /bin/sh /usr/local/bin/backup.sh
+
+restore:
+	@test -n "$(FILE)" || { echo "Usage: make restore FILE=backups/<file>.dump"; exit 1; }
+	docker compose exec -T db /bin/sh -c 'PGPASSWORD="$$POSTGRES_PASSWORD" pg_restore --clean --if-exists --no-owner --no-acl -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < "$(FILE)"
+
+status:
+	docker compose ps
+	@curl --insecure --fail --silent --show-error https://localhost:8443/health
+	@curl --insecure --fail --silent --show-error https://localhost:8443/api/v1/ollama/health
+
+.PHONY: all certs install-mkcert down logs backup restore status
