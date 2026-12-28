@@ -14,12 +14,10 @@ certs: certs/cert.pem
 
 seed:
 	docker compose exec -T backend python -m app.scripts.seed
+	docker compose run --rm --no-deps backend python -m app.scripts.seed_admin
 
 ingest:
 	docker compose exec -T backend python -m app.scripts.ingest
-
-seed-admin:
-	docker compose exec -T backend python -m app.scripts.seed_admin
 
 certs/cert.pem:
 	mkdir -p certs
