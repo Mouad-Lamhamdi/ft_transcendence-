@@ -1,9 +1,9 @@
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models import Agency, Booking, User, Vehicle
+from app.models import Agency, AIDocument, Booking, Review, User, Vehicle
 from app.schemas.fleet import VehicleCreate, VehicleUpdate
 from app.services.audit_service import record_event
 
@@ -82,5 +82,10 @@ def delete_vehicle(agency: Agency, vehicle_id: int, db: Session, actor: User) ->
         target_id=vehicle.id,
         metadata={"agencyId": agency.id},
     )
+    # The reviews and the AI text of this car have no use without it.
+    db.execute(delete(Review).where(Review.vehicle_id == vehicle.id))
+    db.execute(delete(AIDocument).where(
+        AIDocument.source == "vehicle", AIDocument.source_id == vehicle.catalog_id
+    ))
     db.delete(vehicle)
     db.commit()

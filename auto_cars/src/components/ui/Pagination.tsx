@@ -7,6 +7,19 @@ interface PaginationProps {
   onPageChange: (page: number) => void
 }
 
+// First page, last page, and the pages next to the current one. 0 means "…".
+function getVisiblePages(currentPage: number, pageCount: number): number[] {
+  const pages: number[] = []
+  for (let page = 1; page <= pageCount; page++) {
+    if (page === 1 || page === pageCount || Math.abs(page - currentPage) <= 1) {
+      pages.push(page)
+    } else if (pages[pages.length - 1] !== 0) {
+      pages.push(0)
+    }
+  }
+  return pages
+}
+
 export function Pagination({
   currentPage,
   pageCount,
@@ -17,7 +30,7 @@ export function Pagination({
   return (
     <nav
       aria-label="Car catalog pages"
-      className="mt-8 flex items-center justify-center gap-2"
+      className="mt-8 flex flex-wrap items-center justify-center gap-2"
     >
       <Button
         aria-label="Previous page"
@@ -26,10 +39,16 @@ export function Pagination({
         className="px-3 py-2"
       >
         <ChevronLeft aria-hidden="true" className="h-4 w-4" />
-        <span>Previous</span>
+        <span className="hidden sm:inline">Previous</span>
       </Button>
-      {Array.from({ length: pageCount }, (_, index) => {
-        const page = index + 1
+      {getVisiblePages(currentPage, pageCount).map((page, index) => {
+        if (page === 0) {
+          return (
+            <span key={`gap-${index}`} className="px-1 text-slate-500">
+              …
+            </span>
+          )
+        }
         const isCurrent = page === currentPage
 
         return (
@@ -51,7 +70,7 @@ export function Pagination({
         onClick={() => onPageChange(currentPage + 1)}
         className="px-3 py-2"
       >
-        <span>Next</span>
+        <span className="hidden sm:inline">Next</span>
         <ChevronRight aria-hidden="true" className="h-4 w-4" />
       </Button>
     </nav>

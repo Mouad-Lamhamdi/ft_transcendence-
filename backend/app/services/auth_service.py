@@ -9,6 +9,7 @@ from app.core.security import create_access_token, hash_password, verify_passwor
 from app.models.user import User
 from app.schemas.auth import AuthResponse, LoginRequest, RegisterRequest
 from app.schemas.user import AuthUser, createUser
+from app.services import login_limit
 from app.services.audit_service import record_event
 from app.services.user_service import create_user
 
@@ -46,6 +47,8 @@ def register(payload: RegisterRequest, db: Session) -> AuthResponse:
 
 
 def login(payload: LoginRequest, db: Session) -> AuthResponse:
+    email = payload.email.lower()
+    login_limit.check(email)
     user = db.scalar(select(User).where(User.email == payload.email))
     stored_hash = user.hashed_password if user else _DUMMY_HASH
     try:
@@ -55,6 +58,7 @@ def login(payload: LoginRequest, db: Session) -> AuthResponse:
         valid = False
 
     if user is None or not valid:
+        login_limit.add_failure(email)
         record_event(
             db,
             "auth.login_failed",
@@ -68,6 +72,7 @@ def login(payload: LoginRequest, db: Session) -> AuthResponse:
             detail="Invalid email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    login_limit.reset(email)
     record_event(
         db,
         "auth.login_succeeded",

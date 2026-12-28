@@ -1,6 +1,15 @@
 # Auto Cars backend
 
-Run commands here from `backend/`. The [root quick start](../README.md#start-a-fresh-backend) covers prerequisites and generates a private `.env` from the tracked example. For manual setup, copy `.env.example` to `.env` once and set `SECRET_KEY` to the output of `openssl rand -hex 32`. Never commit that file.
+Run commands here from `backend/`. This guide is for working on the backend alone. To run the whole project, use `make` from the [root README](../README.md#instructions).
+
+You need Docker with Compose, Make, OpenSSL and curl, with ports 5432 and 8000 free. Create a private `.env` once. This command refuses to overwrite an existing file:
+
+```sh
+( set -C && key=$(openssl rand -hex 32) && pass=$(openssl rand -hex 16) &&
+  sed -e "s/^SECRET_KEY=.*/SECRET_KEY=$key/" -e "s/change_me/$pass/" .env.example > .env )
+```
+
+Never commit that file. PostgreSQL keeps its first password: if you already have a database volume, set `POSTGRES_PASSWORD` in `.env` to the password it was created with. The old default is in the Git history of `docker-compose.yml`.
 
 ## Run with Docker
 
@@ -12,7 +21,7 @@ curl -i http://localhost:8000/health
 
 Compose starts PostgreSQL 16 and waits for its health check before starting FastAPI. Wait for HTTP 200 before using [Swagger](http://localhost:8000/docs). Check `make logs-api` or `make logs-db` if startup fails. The Makefile detects both `docker compose` and `docker-compose`.
 
-- On an empty database the API creates the model tables. Seeding is optional. Run `make seed` to populate demo agencies and cars. Seed owners cannot log in. Repeating the seed refreshes demo listing fields, including prices and availability. Conflicting owner accounts, agency ownership or vehicle assignments abort the import.
+- On an empty database the API creates the model tables. Seeding is optional. Run `make seed` to populate demo agencies and cars. Seed owners cannot log in. Repeating the seed adds the missing cars and keeps the changes made to the others. Conflicting owner accounts, agency ownership or vehicle assignments abort the import.
 - `make re` builds the API first, then replaces its container. Use it after changing code, dependencies, tests or API environment settings. The image contains a copy of the source, SQL and tests. There is no live source mount.
 - `make down` stops and removes the containers while retaining the named database volume. `make restart` brings the stack down and up using existing images. Neither command runs upgrade SQL.
 
@@ -49,6 +58,7 @@ With Python 3.12 or newer, uv and the same `.env`, start PostgreSQL and leave po
 ```sh
 docker compose up -d postgres
 make ps
+set -a; . ./.env; set +a
 uv run --frozen python -m uvicorn app.main:app --reload
 ```
 
@@ -90,7 +100,7 @@ Register an agency account and authorize it in Swagger. Use the numeric IDs retu
 | `GET /agencies/{agency_id}/vehicles` | Lists that fleet. Use numeric `id` for edits. String `ownerId` matches the owner's profile ID and `carId` matches the catalog and booking identifier. |
 | `GET /agencies/{agency_id}/bookings` | Read reservations for that fleet, including cancelled ones. Customer account details are omitted. |
 | `PATCH /agencies/{agency_id}/vehicles/{vehicle_id}` | Change details, price or availability, for example `{"isAvailable":false}`. |
-| `DELETE /agencies/{agency_id}/vehicles/{vehicle_id}` | Returns 204 on removal or 409 for any booking history, including cancellations. Disable the car instead to retain its history. |
+| `DELETE /agencies/{agency_id}/vehicles/{vehicle_id}` | Returns 204 on removal, which also removes the reviews of the car, or 409 for any booking history, including cancellations. Disable the car instead to retain its history. |
 
 Only agency owners and admins can manage a given agency. Another owner's agency returns 403. A vehicle outside the selected fleet returns 404. Requests cannot assign owner IDs or transfer vehicles.
 
@@ -99,6 +109,6 @@ Signup creates a user only. Load `GET /agencies` to select an agency or create t
 ## Configuration and open security work
 
 - Set `FRONTEND_ORIGIN` to the browser's exact origin, including port. The default is `http://localhost:5173`. The local frontend uses `VITE_API_BASE_URL` with a default of `http://localhost:8000/api/v1`. Browser integration requires separate verification.
-- Compose publishes ports 5432 and 8000 and includes fixed development database credentials. Restrict access and move credentials to managed secrets before deployment. Plan rotation for existing database roles and JWT keys. Settings require a nonempty signing key but do not enforce strong entropy.
-- Add login and registration rate limits. Decide how to approve agencies and provision admins. Agency signup currently grants immediate access to create an agency.
+- Compose publishes ports 5432 and 8000 and reads the database password from `.env`. Restrict access and move credentials to managed secrets before deployment. Plan rotation for existing database roles and JWT keys. Settings require a nonempty signing key but do not enforce strong entropy.
+- After 5 wrong passwords, an email must wait up to 5 minutes. The counter is in memory, so it restarts with the API. Add a registration limit. Decide how to approve agencies and provision admins. Agency signup currently grants immediate access to create an agency.
 - Review the local client's JWT storage in localStorage, exposure to injected scripts and cleanup after a 401. Access tokens default to 30 minutes. Define server-side revocation requirements for logout and compromised accounts.

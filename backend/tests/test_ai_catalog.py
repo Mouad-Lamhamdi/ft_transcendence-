@@ -5,10 +5,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.ai.llm_client import LLMError
-from app.models import AIDocument, Vehicle
+from app.models import AIDocument, User, Vehicle
 from app.scripts import ingest
 from app.scripts.ingest import vehicle_to_text
 from app.services import rate_limit
+from app.services.admin_service import moderate_review
 from test_api import API, ApiCase
 
 
@@ -73,3 +74,16 @@ class CatalogIntegrationTests(ApiCase):
             self.assertEqual(self.client.get(url + "/summary").json()["positive_percent"], 100)
             duplicate = self.client.post(url, headers=self.headers, json=data)
             self.assertEqual(duplicate.status_code, 409)
+
+    def test_review_hidden_by_admin_stays_hidden(self):
+        url = f"{API}/cars/{self.car_id}/reviews"
+        data = {"rating": 4, "comment": "Comfortable ride"}
+        with patch("app.services.review_ai.chat_json") as model:
+            model.return_value = '{"sentiment":"positive","category":"ok"}'
+            review = self.client.post(url, headers=self.headers, json=data).json()
+            with Session(self.engine) as db:
+                admin = db.scalars(select(User)).first()
+                moderate_review(review["id"], "hidden", admin, db)
+            again = self.client.post(url, headers=self.headers, json=data)
+            self.assertEqual(again.status_code, 403)
+            self.assertEqual(self.client.get(url).json(), [])

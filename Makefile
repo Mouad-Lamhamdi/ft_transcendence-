@@ -15,6 +15,9 @@ certs: certs/cert.pem
 seed:
 	docker compose exec -T backend python -m app.scripts.seed
 
+ingest:
+	docker compose exec -T backend python -m app.scripts.ingest
+
 seed-admin:
 	docker compose exec -T backend python -m app.scripts.seed_admin
 
@@ -53,4 +56,4 @@ status:
 monitoring: .env
 	docker compose up --build -d prometheus grafana node-exporter postgres-exporter cadvisor nginx-exporter blackbox-exporter nginx
 
-.PHONY: all certs install-mkcert down logs backup restore status monitoring
+.PHONY: all certs seed ingest seed-admin install-mkcert down logs backup restore status monitoring

@@ -3,19 +3,19 @@ import { ShieldCheck } from 'lucide-react'
 const SECTIONS = [
   {
     title: '1. Information We Collect',
-    body: 'When you create an account or reserve a vehicle on Auto Cars, we collect only the details needed to deliver the showroom experience: your name, email address, booking dates, and preferred vehicle categories.',
+    body: 'When you create an account or reserve a vehicle on Auto Cars, we save your name, your email address, a protected (hashed) version of your password, your bookings and your car reviews in our database.',
   },
   {
     title: '2. Authentication & Session Security',
-    body: 'Authentication sessions use signed JSON Web Tokens (JWT) sent via standard Bearer Authorization headers. In local preview mode, session state and demo reservations are stored exclusively inside your browser’s localStorage.',
+    body: 'Authentication sessions use signed JSON Web Tokens (JWT) sent via standard Bearer Authorization headers. Your browser’s localStorage keeps this token, your profile and your light or dark theme. Your bookings are not stored in the browser. We also keep a log of important actions, such as sign-ins and bookings, for 90 days.',
   },
   {
-    title: '3. AI Chat & RAG Citations',
-    body: 'Prompts submitted to the AI Showroom Chat and Project Helper widget are used solely to retrieve matching vehicle specifications and generate real-time recommendations. Avoid entering sensitive personal or payment details in chat messages.',
+    title: '3. AI Chat, Recommendations & Reviews',
+    body: 'The AI runs on our own server, and we do not save your chat messages. For each question in the AI Chat, we save which cars matched it, and we use them to recommend cars to you. We also count your AI requests to apply the limits. The AI checks each review before it is published. Voice input uses your browser’s speech service, which may send the audio to the company that makes your browser. Avoid entering sensitive personal or payment details in chat messages.',
   },
   {
     title: '4. Your Rights & Controls',
-    body: 'You may inspect, cancel, or sign out of your session at any time from your Dashboard. Clearing site storage immediately removes locally persisted preferences and demo data.',
+    body: 'You can see and cancel your bookings from your Dashboard, and sign out at any time. Signing out removes the token and the profile from your browser. To change or delete your account, ask an administrator. An account with bookings, reviews or AI requests cannot be deleted yet, because these records are linked to it.',
   },
 ]
 

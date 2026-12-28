@@ -6,6 +6,10 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base
 
 
+# The reason saved when an admin hides a review. Its author can't publish it again.
+HIDDEN_BY_ADMIN = "Hidden by an administrator"
+
+
 class Review(Base):
     """A customer's opinion about a car. The AI will fill sentiment, status and reason."""
 

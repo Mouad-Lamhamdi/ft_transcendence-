@@ -7,6 +7,7 @@ from app.ai.llm_client import LLMError
 from app.core.database import get_db
 from app.core.deps import get_current_user
 from app.models import Review, User
+from app.models.review import HIDDEN_BY_ADMIN
 from app.services.vehicle_service import find_vehicle
 from app.schemas.review import ReviewCreate, ReviewResponse, ReviewSummary
 from app.services import rate_limit
@@ -67,6 +68,8 @@ async def add_review(
     )
     if review is not None and review.status == "published":
         raise HTTPException(status_code=409, detail="You already reviewed this car")
+    if review is not None and review.moderation_reason == HIDDEN_BY_ADMIN:
+        raise HTTPException(status_code=403, detail="An administrator hid your review of this car")
 
     rate_limit.check_daily_budget(db, user_id)
     rate_limit.check_requests_per_minute(db, user_id)

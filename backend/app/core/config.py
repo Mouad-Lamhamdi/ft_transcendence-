@@ -11,7 +11,7 @@ ENV_FILE = BACKEND_DIR / "../.env"
 class Settings(BaseSettings):
     APP_NAME: str = "Location Auto API"
     APP_ENV: str = "development"
-    DATABASE_URL: str = "postgresql://location_user:location_pass@localhost:5432/location_auto"
+    DATABASE_URL: str
     SECRET_KEY: SecretStr = Field(min_length=1)
     ADMIN_EMAIL: str = ""
     ADMIN_PASSWORD: SecretStr = SecretStr("")

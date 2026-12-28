@@ -52,7 +52,10 @@ api.include_router(review_router.router)
 api.include_router(recommendation_router.router)
 api.include_router(ai.router)
 app.include_router(api)
-Instrumentator().instrument(app).expose(app, include_in_schema=False)
+# More steps than the default, so Prometheus can measure answers slower than 1 second.
+Instrumentator().instrument(
+    app, latency_lowr_buckets=(0.1, 0.25, 0.5, 1, 2.5, 5, 10)
+).expose(app, include_in_schema=False)
 
 
 @app.get("/health")

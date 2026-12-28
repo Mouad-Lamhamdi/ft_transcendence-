@@ -5,6 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.models import Agency, AuditEvent, Booking, Review, User, Vehicle
+from app.models.review import HIDDEN_BY_ADMIN
 from app.schemas.admin import AdminOverview, AdminReviewResponse
 from app.schemas.booking import BookingResponse
 from app.services.audit_service import purge_expired_events, record_event
@@ -88,7 +89,7 @@ def moderate_review(review_id: int, status: str, actor: User, db: Session) -> Ad
         raise HTTPException(404, "Review not found")
     previous_status = review.status
     review.status = status
-    review.moderation_reason = "Hidden by an administrator" if status == "hidden" else None
+    review.moderation_reason = HIDDEN_BY_ADMIN if status == "hidden" else None
     record_event(
         db,
         "review.moderated",

@@ -1,15 +1,17 @@
 """Fill the database with demo agencies and vehicles.
 
-Run it inside the API container:
-    docker exec location-auto-api python -m app.scripts.seed
+Run it from the root of the project:
+    make seed
 
-Repeat runs refresh demo data. Ownership collisions abort the transaction.
+Repeat runs add the missing cars and keep the changes made in the app.
+Ownership collisions abort the transaction.
 """
 
 from sqlalchemy import select
 
 from app.core.database import SessionLocal
 from app.models import Agency, User, Vehicle
+from app.scripts.more_cars import MORE_VEHICLES
 
 # Seed owners can't log in: this is not a valid password hash.
 NO_LOGIN = "!seed-account-no-login"
@@ -31,7 +33,6 @@ VEHICLES = [
         "horsepower": 536, "range_or_consumption": "464 km WLTP", "city": "Casablanca",
         "pickup_location": "Casablanca — Marina Showroom", "rating": 4.9, "review_count": 128, "is_available": True,
         "featured": True,
-        "image_url": "https://images.unsplash.com/photo-1614200187524-dc4b892acf16?auto=format&fit=crop&w=1200&q=85",
         "description": "Dual-motor all-wheel-drive electric grand tourer combining track-calibrated precision with silent executive comfort. Ideal for coastal drives and flagship business arrivals.",
         "features": ["800V Ultra-Fast Charging", "Adaptive Air Suspension", "Panoramic Fixed Glass Roof", "BOSE Surround Sound", "Night Vision Assist", "Apple CarPlay & Android Auto"],
     },
@@ -41,7 +42,6 @@ VEHICLES = [
         "horsepower": 255, "range_or_consumption": "5.8 L / 100 km", "city": "Casablanca",
         "pickup_location": "Casablanca — Anfa Boulevard", "rating": 4.8, "review_count": 94, "is_available": True,
         "featured": True,
-        "image_url": "https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?auto=format&fit=crop&w=1200&q=85",
         "description": "Mild-hybrid executive saloon finished with AMG Line aero styling, sculpted ambient lighting, and MBUX voice navigation. Engineered for effortless highway cruising.",
         "features": ["AMG Styling Package", "MBUX 11.9\" Vertical Display", "Active Distance Assist", "64-Color Ambient Lighting", "Heated Leather Seats", "360° Parking Camera"],
     },
@@ -50,7 +50,6 @@ VEHICLES = [
         "year": 2024, "daily_price": 78, "fuel": "Petrol", "transmission": "Manual", "seats": 5,
         "horsepower": 245, "range_or_consumption": "7.1 L / 100 km", "city": "Rabat",
         "pickup_location": "Rabat — Agdal Hub", "rating": 4.7, "review_count": 152, "is_available": True,
-        "image_url": "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=1200&q=85",
         "description": "Crisp 6-speed manual hot hatch blending everyday urban agility with unmistakable GTI cornering dynamics. A driver-focused favorite for spirited weekend escapes.",
         "features": ["6-Speed Manual Gearbox", "Limited-Slip Front Diff", "Digital Cockpit Pro", "Sport Bucket Seats", "LED Matrix Headlights", "Wireless Phone Charging"],
     },
@@ -59,7 +58,6 @@ VEHICLES = [
         "year": 2025, "daily_price": 155, "fuel": "Hybrid", "transmission": "Automatic", "seats": 5,
         "horsepower": 375, "range_or_consumption": "8.4 L / 100 km", "city": "Marrakech",
         "pickup_location": "Marrakech — Gueliz Lounge", "rating": 4.9, "review_count": 111, "is_available": False,
-        "image_url": "https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=1200&q=85",
         "description": "Commanding all-terrain luxury SUV pairing a silky inline-six mild-hybrid powertrain with expansive cabin space and xDrive confidence across mountain and city routes.",
         "features": ["xDrive Intelligent AWD", "Curved Live Cockpit", "Harman Kardon Audio", "Four-Zone Climate Control", "Soft-Close Doors", "Hands-Free Tailgate"],
     },
@@ -68,7 +66,6 @@ VEHICLES = [
         "year": 2024, "daily_price": 68, "fuel": "Diesel", "transmission": "Automatic", "seats": 5,
         "horsepower": 150, "range_or_consumption": "4.4 L / 100 km", "city": "Tangier",
         "pickup_location": "Tangier — City Center", "rating": 4.6, "review_count": 83, "is_available": True,
-        "image_url": "https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?auto=format&fit=crop&w=1200&q=85",
         "description": "Efficient, razor-sharp compact hatchback built for effortless city parking and ultra-low fuel consumption on intercity trips with signature Audi build quality.",
         "features": ["S tronic Dual-Clutch", "Virtual Cockpit 10.25\"", "Lane Departure Warning", "Dual-Zone Climate", "Rear Cross-Traffic Alert", "Keyless Go"],
     },
@@ -78,7 +75,6 @@ VEHICLES = [
         "horsepower": 394, "range_or_consumption": "629 km WLTP", "city": "Casablanca",
         "pickup_location": "Casablanca — Marina Showroom", "rating": 4.8, "review_count": 207, "is_available": True,
         "featured": True,
-        "image_url": "https://images.unsplash.com/photo-1560958089-b8a1929cea89?auto=format&fit=crop&w=1200&q=85",
         "description": "Minimalist long-range EV with Supercharger access, Autopilot highway assistance, and whisper-quiet acoustic glass. Smart, economical, and thrilling off the line.",
         "features": ["629 km Long Range Battery", "Autopilot Suite", "15.4\" Center Touchscreen", "Acoustic Glass Cabin", "Heated Front & Rear Seats", "Sentry Mode Security"],
     },
@@ -136,7 +132,7 @@ VEHICLES = [
         "year": 2025, "daily_price": 40, "fuel": "Hybrid", "transmission": "Automatic", "seats": 5,
         "horsepower": 116, "range_or_consumption": "3.8 L / 100 km", "city": "Casablanca",
         "pickup_location": "Casablanca — Marina Showroom", "rating": 4.6, "review_count": 167, "is_available": True,
-        "description": "Full-hybrid city car that runs on electric power in traffic jams. The lowest fuel consumption of any non-electric car in the fleet.",
+        "description": "Full-hybrid city car that runs on electric power in traffic jams. One of the lowest fuel bills of any car that never needs charging.",
         "features": ["Full Hybrid System", "Automatic Gearbox", "Adaptive Cruise Control", "Lane Tracing Assist", "Apple CarPlay & Android Auto"],
     },
     {
@@ -208,7 +204,7 @@ VEHICLES = [
         "year": 2024, "daily_price": 170, "fuel": "Diesel", "transmission": "Automatic", "seats": 7,
         "horsepower": 204, "range_or_consumption": "9.6 L / 100 km", "city": "Marrakech",
         "pickup_location": "Marrakech — Gueliz Lounge", "rating": 4.9, "review_count": 76, "is_available": True,
-        "description": "Legendary full-size 4x4 with seven seats, built for serious desert expeditions to Erg Chebbi and the Draa valley. The most capable off-roader in the fleet.",
+        "description": "Legendary full-size 4x4 with seven seats, built for serious desert expeditions to Erg Chebbi and the Draa valley. One of the most capable off-roaders in the fleet.",
         "features": ["Full-Time 4WD", "Locking Center Differential", "Crawl Control", "7 Seats", "Multi-Terrain Select"],
     },
     {
@@ -272,7 +268,7 @@ VEHICLES = [
         "year": 2025, "daily_price": 70, "fuel": "Electric", "transmission": "Automatic", "seats": 5,
         "horsepower": 204, "range_or_consumption": "420 km WLTP", "city": "Casablanca",
         "pickup_location": "Casablanca — Marina Showroom", "rating": 4.5, "review_count": 39, "is_available": True,
-        "description": "The most affordable electric car in the fleet, a compact SUV with a rotating screen and good range for daily city driving.",
+        "description": "An affordable electric compact SUV with a rotating screen and good range for daily city driving.",
         "features": ["Rotating 15.6\" Screen", "Panoramic Sunroof", "Heat Pump", "Adaptive Cruise Control", "360° Camera"],
     },
     {
@@ -331,8 +327,9 @@ def seed_agencies(db) -> dict[str, Agency]:
 
 
 def seed_vehicles(db, agencies_by_city: dict[str, Agency]) -> tuple[int, int]:
-    created, updated = 0, 0
-    for data in VEHICLES:
+    created, kept = 0, 0
+    for data in VEHICLES + MORE_VEHICLES:
+        photo = f"/car-photos/{data['slug']}.webp"
         vehicle = db.scalar(select(Vehicle).where(Vehicle.slug == data["slug"]))
         if vehicle is None:
             vehicle = Vehicle(slug=data["slug"])
@@ -341,21 +338,27 @@ def seed_vehicles(db, agencies_by_city: dict[str, Agency]) -> tuple[int, int]:
         elif vehicle.agency_id != agencies_by_city[data["city"]].id:
             raise ValueError(f"Vehicle belongs to another agency: {vehicle.slug}")
         else:
-            updated += 1
+            # This car exists: keep it as it is, and only add the photo if it has none.
+            # The first version of the demo used Unsplash photos, so replace those too.
+            if not vehicle.image_url or vehicle.image_url.startswith("https://images.unsplash.com/"):
+                vehicle.image_url = photo
+            kept += 1
+            continue
 
         for field, value in data.items():
             setattr(vehicle, field, value)
         vehicle.title = f"{data['make']} {data['model']}"
+        vehicle.image_url = photo
         vehicle.agency_id = agencies_by_city[data["city"]].id
-    return created, updated
+    return created, kept
 
 
 def main() -> None:
     with SessionLocal() as db:
         agencies = seed_agencies(db)
-        created, updated = seed_vehicles(db, agencies)
+        created, kept = seed_vehicles(db, agencies)
         db.commit()
-    print(f"Agencies: {len(agencies)} | vehicles created: {created}, updated: {updated}")
+    print(f"Agencies: {len(agencies)} | vehicles created: {created}, kept: {kept}")
 
 
 if __name__ == "__main__":

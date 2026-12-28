@@ -56,6 +56,12 @@ export function Footer() {
           >
             Terms of Service
           </Link>
+          <a
+            href="/car-photos/credits.html"
+            className="text-slate-600 transition-colors hover:text-orange-500 dark:text-slate-400 dark:hover:text-orange-400"
+          >
+            Photo credits
+          </a>
         </div>
       </div>
     </footer>

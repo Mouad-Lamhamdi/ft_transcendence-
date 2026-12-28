@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: location_auto
       POSTGRES_USER: location_user
-      POSTGRES_PASSWORD: location_pass
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in backend/.env}
     ports:
       - "5432:5432"
     volumes:
@@ -26,7 +26,7 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URL: postgresql://location_user:location_pass@postgres:5432/location_auto
+      DATABASE_URL: postgresql://location_user:${POSTGRES_PASSWORD}@postgres:5432/location_auto
     ports:
       - "8000:8000"
     extra_hosts:
@@ -70,7 +70,7 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URL: postgresql://location_user:location_pass@postgres:5432/location_auto
+      DATABASE_URL: postgresql://location_user:${POSTGRES_PASSWORD}@postgres:5432/location_auto
     extra_hosts:
       - "host.docker.internal:host-gateway"
     command: ["sh", "-c", "python -m app.scripts.seed && python -m app.scripts.ingest"]

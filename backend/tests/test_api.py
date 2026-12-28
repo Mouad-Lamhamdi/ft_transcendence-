@@ -20,6 +20,7 @@ from app.core.config import get_settings
 from app.core.database import Base, get_db
 from app.main import app
 from app.models import AIDocument, Agency, AuditEvent, Booking, Review, User, Vehicle
+from app.services import login_limit
 
 API = "/api/v1"
 
@@ -359,6 +360,22 @@ class AuthAndCatalogTests(ApiCase):
         self.assertEqual(hidden.json()["status"], "hidden")
         self.assertEqual(self.client.get(API + "/cars/test-ev/reviews").json(), [])
         self.assertEqual(self.client.get(API + "/admin/activity", headers=admin).status_code, 200)
+
+    def test_login_is_blocked_after_too_many_wrong_passwords(self):
+        self.register("alice")
+        url = API + "/auth/login"
+        email = "alice@example.com"
+        self.addCleanup(login_limit.reset, email)
+        for _ in range(login_limit.MAX_FAILURES):
+            wrong = self.client.post(url, json={"email": email, "password": "wrong-password"})
+            self.assertEqual(wrong.status_code, 401)
+        # Even the right password must wait now.
+        data = {"email": email, "password": "sample-password"}
+        blocked = self.client.post(url, json=data)
+        self.assertEqual(blocked.status_code, 429)
+        self.assertIn("retry-after", blocked.headers)
+        login_limit.reset(email)
+        self.assertEqual(self.client.post(url, json=data).status_code, 200)
 
     def test_cors_preflight(self):
         allowed = get_settings().FRONTEND_ORIGIN.rstrip("/")

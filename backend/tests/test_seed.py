@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.security import verify_password
 from app.models import Agency, User, Vehicle
+from app.scripts.more_cars import MORE_VEHICLES
 from app.scripts.seed import AGENCIES, VEHICLES, seed_agencies, seed_vehicles
 from app.scripts.seed_admin import seed_admin
 from test_api import ApiCase
@@ -41,11 +42,28 @@ class SeedTests(ApiCase):
             self.assertTrue(verify_password("different-password", user.hashed_password))
             self.assertFalse(verify_password("sample-password", user.hashed_password))
 
-    def test_repeat_and_conflicting_owners(self):
+    def test_repeat_keeps_changes_made_in_the_app(self):
         with Session(self.engine) as db:
-            self.assertEqual(seed_vehicles(db, seed_agencies(db)), (len(VEHICLES), 0))
+            seed_vehicles(db, seed_agencies(db))
             db.commit()
-            self.assertEqual(seed_vehicles(db, seed_agencies(db)), (0, len(VEHICLES)))
+            changed, old_photo = db.scalars(select(Vehicle).order_by(Vehicle.id).limit(2)).all()
+            changed.daily_price = 77
+            changed.image_url = "https://example.com/my-photo.jpg"
+            old_photo.image_url = None
+            db.commit()
+
+            seed_vehicles(db, seed_agencies(db))
+            db.commit()
+            self.assertEqual(changed.daily_price, 77)
+            self.assertEqual(changed.image_url, "https://example.com/my-photo.jpg")
+            self.assertEqual(old_photo.image_url, f"/car-photos/{old_photo.slug}.webp")
+
+    def test_repeat_and_conflicting_owners(self):
+        total = len(VEHICLES) + len(MORE_VEHICLES)
+        with Session(self.engine) as db:
+            self.assertEqual(seed_vehicles(db, seed_agencies(db)), (total, 0))
+            db.commit()
+            self.assertEqual(seed_vehicles(db, seed_agencies(db)), (0, total))
             db.commit()
 
         self.add_car()

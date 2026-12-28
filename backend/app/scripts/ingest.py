@@ -1,7 +1,7 @@
 """Turn the vehicles into RAG documents with embeddings.
 
-Run it inside the API container:
-    docker exec location-auto-api python -m app.scripts.ingest
+Run it from the root of the project:
+    make ingest
 """
 
 import asyncio

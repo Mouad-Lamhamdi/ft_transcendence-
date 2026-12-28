@@ -1,3 +1,7 @@
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models import Review
 from test_agencies import AGENCIES
 from test_api import API, ApiCase
 from test_bookings import BOOKINGS, day
@@ -82,3 +86,18 @@ class FleetTests(ApiCase):
         cancel = f"{BOOKINGS}/{booking.json()['id']}/cancel"
         self.assertEqual(self.client.patch(cancel, headers=customer).status_code, 200)
         self.assertEqual(self.client.delete(car, headers=owner).status_code, 409)
+
+    def test_delete_a_vehicle_with_a_review(self):
+        url, owner = self.fleet("alice")
+        customer, _ = self.register("charlie")
+        vehicle = self.client.post(url, headers=owner, json={
+            "title": "Compact", "category": "City", "pricePerDay": 35,
+        }).json()
+        with Session(self.engine) as db:
+            db.add(Review(vehicle_id=vehicle["id"], user_id=int(customer["id"]),
+                          rating=4, comment="Nice car", status="published"))
+            db.commit()
+        car = f"{url}/{vehicle['id']}"
+        self.assertEqual(self.client.delete(car, headers=owner).status_code, 204)
+        with Session(self.engine) as db:
+            self.assertIsNone(db.scalar(select(Review)))
