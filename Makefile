@@ -24,7 +24,7 @@ seed-admin:
 certs/cert.pem:
 	mkdir -p certs
 	@test -x "$(MKCERT)" || $(MAKE) install-mkcert
-	$(MKCERT) -install
+	$(if $(filter Linux,$(shell uname)),TRUST_STORES=nss) $(MKCERT) -install
 	$(MKCERT) -cert-file certs/cert.pem -key-file certs/key.pem localhost 127.0.0.1 ::1
 
 install-mkcert:
